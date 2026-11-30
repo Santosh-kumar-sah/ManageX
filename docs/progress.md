@@ -1,4 +1,4 @@
-# Sea-glass UI preview
+# Sea-glass UI release
 
 ## Main branch UI release, 30 November 2026
 
@@ -6,7 +6,9 @@ The product owner approved applying the reviewed UI to `main` while preserving e
 
 Before the merge, 226 frontend tests, frontend type checking, linting (0 errors, 147 warnings) and the production frontend build passed. A first test/build attempt was blocked by Windows sandbox process creation (`spawn EPERM`); the permitted rerun passed. The production Netlify API health route and direct Render backend health route returned 200 after the backend woke from a temporary 504. The protected preview host still returned 401 to anonymous API requests.
 
-Remote publication, live deployment verification and authenticated production workflows remain to be checked. Existing GitHub backend lint/test failures on both branches remain outside this UI-only release. Do not represent anonymous API health as proof that account sign-in, registration, provider integrations or every authenticated workflow passes in production.
+The merge and release record were published to `main` at `8906d8a`; GitHub marked PR #3 merged. Netlify served the new `index-CwwZd46a.js` asset and its stylesheet, the hero image, and the homepage, sign-in, registration, events, modules and security routes with HTTP 200. The live API returned 200 for health, CSRF and the public events list (two events). Empty login and registration submissions returned their expected 422 validation errors. A request for the current user without a session returned the expected 401. These checks show that the frontend build and public API routing work, but do not prove authenticated sign-in, real registration, email verification, provider integrations or every permission-gated workflow in production. Those require an authorised production review account and, for registration, access to its verification inbox.
+
+Release CI passed Frontend Tests, Typecheck Frontend and Build Frontend. Lint and Backend Tests failed as they did on the previous `main`; this UI-only merge did not change backend or CI files. No database migration was added. The next verification phase is to sign in with an existing authorised account, complete registration with an inbox-controlled test address, and smoke-test role-specific workflows and external integrations on the live host.
 
 ## Signed-in workspace review, 27 November 2026
 
