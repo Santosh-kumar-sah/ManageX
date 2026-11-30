@@ -3,7 +3,7 @@
 1. **Baseline recorded.** The original version is tagged `ui-before-redesign`. The review branch started from the same verified GitHub main commit.
 2. **Visual implementation and local checks.** Compare the new homepage on desktop and mobile, scroll through Events, Meetings and Projects, and follow the existing registration and sign-in links. In a review workspace, check the organisation switcher, meeting filters, dialog focus, and project navigation.
 3. **User acceptance.** Compare the preview to the existing Netlify site. Record adjustments on the review branch. Approval to create this branch covers the sea-glass design for evaluation. Production adoption requires a separate decision.
-4. **Release after approval.** Recheck the frontend against then-current main, run the checks below and verify the preview host’s session configuration. A squash merge makes the design one revertible change. Treat a merge into an auto-deployed branch as a release.
+4. **Release after approval.** Recheck the frontend against then-current main, run the checks below and verify the preview host’s session configuration. Merge the reviewed UI branch into `main` with a merge commit; revert that merge commit with its first parent if a rollback is needed. Treat a push to an auto-deployed branch as a release.
 5. **Keep the prior design or roll back.** Before release, main continues to carry the prior design. Following a release, revert the merge or squash commit in a new reviewed change, retest and redeploy the frontend. Preserve unrelated work added since the baseline.
 
 ## Repeatable local checks

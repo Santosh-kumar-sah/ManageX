@@ -1,5 +1,9 @@
 # Visual preview traceability
 
+## Main release status, 30 November 2026
+
+The product owner approved the sea-glass UI for `main`. The local merge preserves the existing API proxy, backend, database and authentication implementation. Frontend tests (226), type checking, linting and the production build passed before the merge. Live deployment and authenticated production verification remain outstanding until the merged commit is published and observed on the live host.
+
 The baseline checkout omits `docs/PRD.md`. The reference for this branch is the last version before the documentation deletion, available with `git show 48cefe0^:docs/PRD.md`. Its indigo design direction conflicts with the user’s approved sea-glass preview. The proposed visual exception applies to this review branch. The project’s product and security requirements still apply.
 
 | Requirement | Preview implementation | Verification |

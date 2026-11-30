@@ -1,5 +1,13 @@
 # Sea-glass UI preview
 
+## Main branch UI release, 30 November 2026
+
+The product owner approved applying the reviewed UI to `main` while preserving existing functionality. The review branch was merged locally into `main` with a merge commit. The branch changes frontend presentation, customer-facing copy, related frontend tests and review documentation; it does not change backend code, database migrations or hosting routes. `ui-before-redesign` remains the original-UI rollback reference.
+
+Before the merge, 226 frontend tests, frontend type checking, linting (0 errors, 147 warnings) and the production frontend build passed. A first test/build attempt was blocked by Windows sandbox process creation (`spawn EPERM`); the permitted rerun passed. The production Netlify API health route and direct Render backend health route returned 200 after the backend woke from a temporary 504. The protected preview host still returned 401 to anonymous API requests.
+
+Remote publication, live deployment verification and authenticated production workflows remain to be checked. Existing GitHub backend lint/test failures on both branches remain outside this UI-only release. Do not represent anonymous API health as proof that account sign-in, registration, provider integrations or every authenticated workflow passes in production.
+
 ## Signed-in workspace review, 27 November 2026
 
 All 226 frontend tests passed. The end-to-end browser run also passed from fresh accounts, including an assigned judge opening the team's submission, saving a score to the active event and seeing the confirmation. The run reported no uncaught browser exceptions.
