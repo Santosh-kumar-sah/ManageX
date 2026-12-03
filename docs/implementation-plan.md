@@ -7,6 +7,8 @@
 3. Test general-event and hackathon tab visibility, run frontend type checking, linting, tests and build, then publish this narrow change directly to `main` as approved.
 4. Verify the deployed bundle and public routes. Authenticated production review needs an authorised organiser account.
 
+The fix was published at `312a567` with rollback tag `before-general-event-submissions-fix` (`f572181`). Local checks and live bundle/public-route checks passed. The next phase is an authenticated check using a real general event with a submitted entry; confirm staff pagination and participant submission without changing hackathon flows.
+
 ## Approved module backgrounds and event cards, 3 December 2026
 
 1. Apply the approved, distinct 3D illustrations to the Events, Meetings, and Projects index heroes. Add restrained related artwork to nested module pages through the shared workspace layout.

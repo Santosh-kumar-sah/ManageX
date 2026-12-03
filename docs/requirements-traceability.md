@@ -10,6 +10,8 @@
 
 No migration was added. Type checking, linting and production build passed. This fix preserves the archived PRD's individual-submission capability rather than removing it from general events.
 
+The UI was released to `main` at `312a567`, with rollback tag `before-general-event-submissions-fix` (`f572181`). Netlify served the new event-detail asset and public-route/API smoke checks passed. An authenticated organiser and attendee account are still required to verify the data-backed workflow on production.
+
 ## Approved module visuals and event card, 3 December 2026
 
 | Requirement | Implementation evidence | Remaining check |
