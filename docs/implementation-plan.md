@@ -7,6 +7,8 @@
 3. Run focused and full frontend tests, type checking, linting, build and diff checks; publish the narrow frontend fix directly to `main` as approved.
 4. Verify Netlify's new event-detail asset and public/API routes. A signed-in organiser account is still needed for a data-backed production check.
 
+Completed at `78c0859` on `main`, with rollback tag `before-event-capacity-display-fix` (`9e9911f`). Local checks and public deployment smoke checks passed. The next phase is a signed-in organiser review of an event with known registration count; compare the card and roster with the server's active count.
+
 ## General-event submission access, 3 December 2026
 
 1. Keep the existing individual submission capability specified by archived PRD EVT-007 and enforced by the backend.

@@ -7,7 +7,7 @@
 | Archived PRD EVT-005, count only active registrations and enforce capacity | Frontend now reads the backend's `summary.activeCount` and uses it across count, percentage, remaining seats and UI full-state check; server registration enforcement unchanged | New partial/full capacity regression test, focused tests and full 231-test frontend suite passed |
 | UI-004/005, API and tenant boundaries | Existing participant endpoint, membership, module and `event.view` checks retained | Frontend type checking, linting, production build and diff inspection passed |
 
-No migration or backend change was added. An authenticated production event is required to validate the live count with real registrations.
+No migration or backend change was added. Commit `78c0859` was released to `main`; rollback tag `before-event-capacity-display-fix` points to `9e9911f`. Netlify served the new event-detail asset and public/API smoke checks passed. An authenticated production event is still required to validate the live count with real registrations.
 
 ## General-event submissions consistency, 3 December 2026
 

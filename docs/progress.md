@@ -4,7 +4,9 @@
 
 The product owner reported a blank registered count, `NaN seats remaining` and a misleading full green capacity bar after refreshing an event. The participant API returns `summary.activeCount`, while the frontend expected `activeRegistrations`. The event detail page now uses the API field consistently for its count, progress, remaining seats, participant summary and full-capacity UI check. The backend registration limit remains the authoritative enforcement. No backend, API route, permission, database or migration changed.
 
-The capacity regression test covers partial (3 of 200) and full (200 of 200) states. Focused event-detail tests passed (14). All 231 frontend tests, type checking, linting (zero errors and 147 existing warnings), the production build and `git diff --check` passed locally. Live deployment verification follows below.
+The capacity regression test covers partial (3 of 200) and full (200 of 200) states. Focused event-detail tests passed (14). All 231 frontend tests, type checking, linting (zero errors and 147 existing warnings), the production build and `git diff --check` passed locally.
+
+The approved fix was pushed directly to `main` at `78c0859`; rollback tag `before-event-capacity-display-fix` points to `9e9911f`. Netlify served the expected `index-DOeaOaA6.js` and `EventDetailPage-D9Xtj55k.js` assets with HTTP 200; the event-detail asset contains the corrected `activeCount` field. The homepage, `/app`, public events, sign-in and registration entry routes returned 200. API health and public events returned 200, while unauthenticated `/auth/me` returned the expected 401. A signed-in organiser account is needed to confirm the real event count and bar on production.
 
 ## General-event submissions consistency, 3 December 2026
 
