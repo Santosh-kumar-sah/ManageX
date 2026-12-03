@@ -15,7 +15,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           disabled={disabled}
           aria-invalid={hasError || undefined}
           className={cn(
-            'flex h-9 w-full appearance-none rounded-md border bg-white px-3 py-1 pr-8 text-sm text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
+            'flex h-10 w-full appearance-none rounded-lg border bg-white px-3 py-1.5 pr-8 text-sm text-slate-900 shadow-[0_1px_2px_rgba(20,44,33,0.035)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500',
             hasError
               ? 'border-red-400 focus-visible:ring-red-500'
               : 'border-border focus-visible:ring-brand-500 hover:border-slate-300',
@@ -26,7 +26,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           {children}
         </select>
         <ChevronDown
-          className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-slate-400"
+          className="pointer-events-none absolute right-2.5 top-3 h-4 w-4 text-slate-400"
           aria-hidden="true"
         />
       </div>

@@ -158,7 +158,7 @@ describe('MeetingsPage — Workspace Meetings List & Filters', () => {
     expect(html).toContain('4 agenda items');
   });
 
-  it('4. Hides "Schedule Meeting" button when member lacks meeting.create permission', () => {
+  it('4. Hides "Schedule meeting" button when member lacks meeting.create permission', () => {
     vi.spyOn(OrgContextModule, 'useOrg').mockReturnValue({
       activeOrg: mockOrg as any,
       activeDetails: {
@@ -187,10 +187,10 @@ describe('MeetingsPage — Workspace Meetings List & Filters', () => {
       </MemoryRouter>
     );
 
-    expect(html).not.toContain('Schedule Meeting');
+    expect(html).not.toContain('Schedule meeting');
   });
 
-  it('5. Shows "Schedule Meeting" button when user has meeting.create permission', () => {
+  it('5. Shows "Schedule meeting" button when user has meeting.create permission', () => {
     vi.spyOn(OrgContextModule, 'useOrg').mockReturnValue({
       activeOrg: mockOrg as any,
       activeDetails: {
@@ -219,7 +219,7 @@ describe('MeetingsPage — Workspace Meetings List & Filters', () => {
       </MemoryRouter>
     );
 
-    expect(html).toContain('Schedule Meeting');
+    expect(html).toContain('Schedule meeting');
   });
 
   it('6. Phase 1: Renders "Overdue" badge when a scheduled meeting has passed its end date', () => {
@@ -338,7 +338,8 @@ describe('MeetingsPage — Workspace Meetings List & Filters', () => {
     expect(html).toContain('>Meetings</h1>');
     expect(html).toContain('data-testid="tab-meetings"');
     expect(html).toContain('data-testid="tab-action-items"');
-    expect(html).toContain('My Action Items');
+    expect(html).toContain('aria-label="My action items"');
+    expect(html).toContain('Action items');
   });
 
   it('9. Phase 2: Renders My Action Items view with overdue badge, decision badge, and meeting link', () => {

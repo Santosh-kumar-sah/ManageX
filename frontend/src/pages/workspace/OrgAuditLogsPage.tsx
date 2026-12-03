@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { Button } from '@/components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/Table';
 import { Badge } from '@/components/ui/Badge';
@@ -142,20 +143,23 @@ function AuditHistory({ orgId, name }: { orgId: string; name: string }) {
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Security & Audit Log</h1>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Review changes to membership, settings and tools for{' '}
             <strong className="text-slate-700">{name}</strong>.
           </p>
         </div>
 
-        <button
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
           onClick={() => setRefresh(value => value + 1)}
           disabled={isLoading}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 shadow-sm transition-colors self-start sm:self-auto disabled:opacity-50"
+          className="self-start sm:self-auto"
         >
           <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${isLoading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
-        </button>
+        </Button>
       </div>
 
       {errorMsg && (

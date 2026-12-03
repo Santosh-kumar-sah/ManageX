@@ -22,7 +22,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border select-none',
+        'inline-flex items-center px-2.5 py-1 rounded-full text-xs leading-none font-semibold border select-none',
         variants[variant],
         className
       )}

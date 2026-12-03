@@ -9,21 +9,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variants = {
-  primary: 'bg-slate-900 text-white hover:bg-brand-800 active:bg-brand-900',
+  primary: 'bg-[#173d32] text-white hover:bg-[#0d5c48] active:bg-brand-900 shadow-[0_2px_6px_rgba(20,65,45,0.13)]',
   secondary: 'bg-brand-50 text-brand-800 hover:bg-brand-100 active:bg-brand-200',
-  outline: 'border border-border-strong bg-white text-slate-800 hover:bg-slate-50 active:bg-slate-100',
+  outline: 'border border-border-strong bg-white text-slate-800 hover:bg-slate-50 active:bg-slate-100 shadow-subtle',
   ghost: 'text-slate-700 hover:bg-slate-100 hover:text-slate-900',
   destructive: 'bg-red-700 text-white hover:bg-red-800 active:bg-red-900',
 };
 
 const sizes = {
-  sm: 'min-h-8 px-3 py-1 text-sm gap-1.5',
+  sm: 'min-h-9 px-3 py-1 text-sm gap-1.5',
   md: 'min-h-10 px-4 py-2 text-sm gap-2',
   lg: 'min-h-12 px-6 py-3 text-base gap-2.5',
 };
 
 export function buttonStyles({ variant = 'primary', size = 'md', className }: Pick<ButtonProps, 'variant' | 'size' | 'className'> = {}) {
-  return cn('inline-flex items-center justify-center rounded-md font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none',
+  return cn('inline-flex items-center justify-center rounded-lg font-semibold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 select-none',
     variants[variant], sizes[size], className);
 }
 

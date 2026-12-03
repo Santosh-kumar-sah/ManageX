@@ -1,5 +1,11 @@
 # Sea-glass UI release
 
+## Organiser workspace redesign review, 3 December 2026
+
+The product owner requested a more organised, user-centred interface across the organiser features, using the current `/app` screenshot as the starting point. Work is isolated on `redesign/organiser-workspace-ux`; the live `main` branch is unchanged. The current pass rebuilds the workspace visual hierarchy, turns the overview into a compact tool dashboard with real organisation details, aligns events, meetings and projects lists and filters, and refreshes shared cards, tables, fields, badges, tabs and dialogs used by the remaining workspace, platform and account screens. Organisation labels now use customer language. Routes, API requests, permissions, backend code, deployment configuration and database files are unchanged.
+
+The final check passed all 226 frontend tests, type checking, linting (0 errors, 147 existing warnings) and a production build. A temporary local browser view with clearly mocked organisation and feature data confirmed the overview and the three feature indexes at 1440 and true 390 pixel widths with no document-level horizontal overflow. The mobile meeting tabs and project filters were refined after inspection. The temporary browser view, screenshots and browser profiles were removed before committing. No production deployment has been requested for this new iteration.
+
 ## Main branch UI release, 30 November 2026
 
 The product owner approved applying the reviewed UI to `main` while preserving existing functionality. The review branch was merged locally into `main` with a merge commit. The branch changes frontend presentation, customer-facing copy, related frontend tests and review documentation; it does not change backend code, database migrations or hosting routes. `ui-before-redesign` remains the original-UI rollback reference.

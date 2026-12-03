@@ -120,7 +120,7 @@ export function OrgModulesPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Workspace tools</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Choose the tools available to <strong className="text-slate-700">{activeOrg?.name || 'your workspace'}</strong>.
           </p>
         </div>

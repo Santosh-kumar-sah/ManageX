@@ -158,11 +158,11 @@ export function EventsPage() {
           {errorMsg && <Alert variant="error">{errorMsg}</Alert>}
 
           {/* Filter and Search Bar */}
-      <Card>
+      <Card className="mx-event-filters">
         <CardContent className="p-4">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <Input
                 aria-label="Search events"
                 placeholder="Search events by name or keyword"
@@ -176,7 +176,7 @@ export function EventsPage() {
                 aria-label="Filter events by status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="all">All statuses</option>
                 <option value="draft">Drafts</option>

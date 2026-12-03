@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { Link } from 'react-router-dom';
-import { Building2, ChevronRight, Shield, Users } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Building2, Compass, Shield, Users } from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuth } from '@/api/AuthContext';
@@ -18,13 +18,20 @@ export function WorkspaceOverviewPage() {
     const admin = user?.isPlatformAdmin;
     return (
       <div className="workspace-overview">
-        <h1>{admin ? 'Platform workspace' : 'Personal workspace'}</h1>
-        <section className="workspace-welcome">
-          {admin ? <Shield size={27} aria-hidden="true" /> : <Building2 size={27} aria-hidden="true" />}
-          <h2>{admin ? 'Platform administration' : 'Your events and organisations'}</h2>
+        <div className="workspace-overview-hero workspace-overview-hero-personal">
+          <div>
+            <p className="workspace-eyebrow">Your space</p>
+            <h1>{admin ? 'Platform workspace' : 'Personal workspace'}</h1>
+            <p>{admin ? 'Oversee the accounts and organisations that use ManageX.' : 'Your events and organisations are one step away.'}</p>
+          </div>
+          {admin ? <Shield size={34} aria-hidden="true" /> : <Building2 size={34} aria-hidden="true" />}
+        </div>
+        <section className="workspace-welcome" aria-labelledby="workspace-start-heading">
+          <p className="workspace-eyebrow">Get started</p>
+          <h2 id="workspace-start-heading">{admin ? 'Platform administration' : 'Your events and organisations'}</h2>
           <p>{admin ? 'Manage accounts, organisations and tools across ManageX.' : 'Open your event registrations, find an event to join, or create a workspace for your team.'}</p>
           <nav aria-label="Workspace actions">
-            <Link className="workspace-action-link" to={admin ? '/platform' : '/events/dashboard'}>{admin ? 'Open platform administration' : 'Participant dashboard'}</Link>
+            <Link className="workspace-action-link" to={admin ? '/platform' : '/events/dashboard'}>{admin ? 'Open platform administration' : 'Participant dashboard'}<ArrowRight size={17} aria-hidden="true" /></Link>
             {!admin && <Link className="workspace-text-link" to="/events">Browse public events</Link>}
             <Link className="workspace-text-link" to="/app/organisations">Create organisation</Link>
           </nav>
@@ -41,41 +48,78 @@ export function WorkspaceOverviewPage() {
     if (!record) return [];
     return [{ ...tool, enabled: record.isEnabled && record.isPlatformAvailable }];
   });
+  const firstName = user?.fullName?.trim().split(/\s+/)[0];
 
   return (
     <div className="workspace-overview">
-      <header className="workspace-overview-heading">
-        <h1>{activeOrg.name}</h1>
-        <div className="workspace-overview-meta">
-          {activeOrg.role?.name && <span>{activeOrg.role.name}</span>}
-          {typeof activeOrg.memberCount === 'number' && <span><Users size={16} aria-hidden="true" />{activeOrg.memberCount} {activeOrg.memberCount === 1 ? 'member' : 'members'}</span>}
+      <header className="workspace-overview-hero">
+        <div className="workspace-overview-hero-main">
+          <p className="workspace-eyebrow">Organisation overview</p>
+          <h1>{firstName ? `Welcome back, ${firstName}` : 'Welcome to your workspace'}</h1>
+          <p>Choose an area to continue your work in {activeOrg.name}.</p>
+        </div>
+        <div className="workspace-overview-identity">
+          <span className="workspace-overview-identity-label">Current organisation</span>
+          <strong>{activeOrg.name}</strong>
+          <span>{activeOrg.role?.name || 'Member'}</span>
         </div>
       </header>
-      <section aria-labelledby="workspace-tools-heading">
-        <div className="workspace-section-heading">
-          <h2 id="workspace-tools-heading">Workspace tools</h2>
-          {catalogue.canOpenSettings && <Link to={orgHref + '/modules'}>Manage tools</Link>}
-        </div>
-        {error ? (
-          <Alert variant="error">{error} <button className="workspace-text-link" onClick={catalogue.refresh}>Try again</button></Alert>
-        ) : !tools ? (
-          <div role="status" aria-label="Loading workspace tools" className="space-y-2">
-            <Skeleton className="h-20 w-full" /><Skeleton className="h-20 w-full" />
+
+      <div className="workspace-overview-grid">
+        <section className="workspace-overview-main" aria-labelledby="workspace-tools-heading">
+          <div className="workspace-section-heading">
+            <div>
+              <p className="workspace-eyebrow">Everything in one place</p>
+              <h2 id="workspace-tools-heading">Workspace tools</h2>
+              <p>Open the area you need. Your access follows your organisation’s settings.</p>
+            </div>
+            {catalogue.canOpenSettings && <Link className="workspace-text-link" to={orgHref + '/modules'}>Manage tools <ArrowUpRight size={16} aria-hidden="true" /></Link>}
           </div>
-        ) : rows.length ? (
-          <ul className="workspace-tool-list">
-            {rows.map(({ slug, name, description, icon: Icon, enabled }) => {
-              const content = <><span className="workspace-tool-icon"><Icon size={23} aria-hidden="true" /></span><div><strong>{name}</strong><p>{description}</p></div></>;
-              return <li key={slug}>{enabled
-                ? <Link className="workspace-tool-row" to={orgHref + '/' + slug}>{content}<ChevronRight className="workspace-tool-tail" size={20} aria-hidden="true" /></Link>
-                : <div className="workspace-tool-row">{content}<span className="workspace-tool-tail text-sm">Off</span></div>}
-              </li>;
-            })}
-          </ul>
-        ) : (
-          <p>No tools are available for this organisation.</p>
-        )}
-      </section>
+          {error ? (
+            <Alert variant="error">{error} <button type="button" className="workspace-text-link" onClick={catalogue.refresh}>Try again</button></Alert>
+          ) : !tools ? (
+            <div role="status" aria-label="Loading workspace tools" className="workspace-tool-grid">
+              <Skeleton className="h-48 w-full" /><Skeleton className="h-48 w-full" /><Skeleton className="h-48 w-full" />
+            </div>
+          ) : rows.length ? (
+            <ul className="workspace-tool-grid">
+              {rows.map(({ slug, name, description, icon: Icon, enabled }, index) => {
+                const content = <>
+                  <span className="workspace-tool-card-top"><span className="workspace-tool-icon"><Icon size={23} aria-hidden="true" /></span><span className="workspace-tool-number">0{index + 1}</span></span>
+                  <span className="workspace-tool-card-copy"><strong>{name}</strong><span>{description}</span></span>
+                  <span className="workspace-tool-card-bottom">{enabled ? 'Open workspace' : 'Currently off'}{enabled && <ArrowRight size={17} aria-hidden="true" />}</span>
+                </>;
+                return <li key={slug}>{enabled
+                  ? <Link className="workspace-tool-card" to={orgHref + '/' + slug}>{content}</Link>
+                  : <div className="workspace-tool-card is-disabled" aria-disabled="true">{content}</div>}
+                </li>;
+              })}
+            </ul>
+          ) : (
+            <div className="workspace-empty-panel"><p>No tools are available for this organisation.</p></div>
+          )}
+        </section>
+
+        <aside className="workspace-overview-aside" aria-label="Organisation details and shortcuts">
+          <section className="workspace-summary-card">
+            <p className="workspace-eyebrow">At a glance</p>
+            <h2>{activeOrg.name}</h2>
+            <dl>
+              <div><dt>Your role</dt><dd>{activeOrg.role?.name || 'Member'}</dd></div>
+              {typeof activeOrg.memberCount === 'number' && <div><dt><Users size={16} aria-hidden="true" /> Members</dt><dd>{activeOrg.memberCount} {activeOrg.memberCount === 1 ? 'member' : 'members'}</dd></div>}
+              {tools && <div><dt>Available tools</dt><dd>{rows.filter(row => row.enabled).length} of {rows.length}</dd></div>}
+            </dl>
+          </section>
+          <section className="workspace-shortcuts-card">
+            <h2>Useful links</h2>
+            <nav aria-label="Workspace shortcuts">
+              <Link to="/app/organisations"><Building2 size={17} aria-hidden="true" /> All organisations <ArrowUpRight size={15} aria-hidden="true" /></Link>
+              <Link to="/events"><Compass size={17} aria-hidden="true" /> Browse public events <ArrowUpRight size={15} aria-hidden="true" /></Link>
+              {catalogue.canOpenSettings && <Link to={orgHref + '/modules'}><Shield size={17} aria-hidden="true" /> Workspace tools <ArrowUpRight size={15} aria-hidden="true" /></Link>}
+            </nav>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

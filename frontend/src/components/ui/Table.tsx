@@ -3,14 +3,14 @@ import { cn } from '@/lib/utils';
 
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="relative w-full overflow-auto rounded-lg border border-border">
+    <div className="relative w-full overflow-auto rounded-xl border border-border bg-white">
       <table className={cn('w-full caption-bottom text-sm text-left', className)} {...props} />
     </div>
   );
 }
 
 export function TableHeader({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn('bg-slate-50 border-b border-border', className)} {...props} />;
+  return <thead className={cn('bg-[#f3f7f4] border-b border-border', className)} {...props} />;
 }
 
 export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) {
@@ -21,7 +21,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
   return (
     <tr
       className={cn(
-        'border-b border-border transition-colors hover:bg-slate-50/50 data-[state=selected]:bg-slate-100',
+        'border-b border-border transition-colors hover:bg-[#f6faf7] data-[state=selected]:bg-slate-100',
         className
       )}
       {...props}
@@ -34,7 +34,7 @@ export function TableHead({ className, scope = 'col', ...props }: React.ThHTMLAt
     <th
       scope={scope}
       className={cn(
-        'h-10 px-4 text-xs font-semibold uppercase tracking-wider text-slate-500 align-middle [&:has([role=checkbox])]:pr-0',
+        'h-11 px-4 text-[11px] font-bold uppercase tracking-[.08em] text-slate-600 align-middle [&:has([role=checkbox])]:pr-0',
         className
       )}
       {...props}

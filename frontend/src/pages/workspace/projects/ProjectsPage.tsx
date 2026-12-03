@@ -126,7 +126,7 @@ export function ProjectsPage() {
             className="flex items-center gap-1.5 self-start sm:self-auto shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            <span>New Project</span>
+            <span>New project</span>
           </Button>
         )}
       </div>
@@ -155,7 +155,7 @@ export function ProjectsPage() {
           )}
 
           {/* Filters Bar */}
-      <div className="py-1">
+      <div className="project-filters">
           <div className="flex flex-col md:flex-row gap-3">
             {/* Search */}
             <div className="relative flex-1">
@@ -176,7 +176,7 @@ export function ProjectsPage() {
                 aria-label="Filter by priority"
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
-                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full min-h-10 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
               >
                 <option value="all">All Priorities</option>
                 <option value="low">Low Priority</option>
@@ -188,7 +188,7 @@ export function ProjectsPage() {
           </div>
 
           {/* Status Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+          <div role="group" aria-label="Project status" className="project-status-filters flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
             <span className="text-xs font-medium text-slate-500 mr-1.5">Status:</span>
             {[
               { id: 'all', label: 'All' },

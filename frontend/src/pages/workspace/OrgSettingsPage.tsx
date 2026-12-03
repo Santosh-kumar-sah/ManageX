@@ -210,16 +210,17 @@ export function OrgSettingsPage() {
 
       <div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Organisation Settings</h1>
-        <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
           Update the workspace name, manage ownership and connect meeting tools.
         </p>
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex border-b border-slate-200 gap-6">
+      <div role="group" aria-label="Organisation settings sections" className="workspace-settings-tabs flex border-b border-slate-200 gap-6">
         <button
           type="button"
           onClick={() => handleTabChange('general')}
+          aria-pressed={activeTab === 'general'}
           className={cn(
             'pb-3 text-sm font-medium border-b-2 transition-colors',
             activeTab === 'general'
@@ -232,6 +233,7 @@ export function OrgSettingsPage() {
         <button
           type="button"
           onClick={() => handleTabChange('integrations')}
+          aria-pressed={activeTab === 'integrations'}
           className={cn(
             'pb-3 text-sm font-medium border-b-2 transition-colors flex items-center gap-1.5',
             activeTab === 'integrations'
