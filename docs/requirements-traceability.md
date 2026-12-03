@@ -1,5 +1,11 @@
 # Visual UI traceability
 
+## Organiser production release, 3 December 2026
+
+The product owner approved this UI iteration for the live website. Merge commit `5156581` is on `main`, and `ui-before-organiser-redesign` (`d87ba57`) preserves the previous live UI. The deployed host served the new frontend bundles. Public pages and entry routes returned 200; API health, CSRF and public events returned 200; unauthenticated session lookup returned the expected 401. No backend, database, route, API request or deployment configuration changed in this iteration, and no migration was added.
+
+UI-001 through UI-003 and UI-006 through UI-009 have passed local component tests, type checking, linting, production build and desktop/mobile visual inspection with mocked data. UI-004 and UI-005 retain the existing authentication and isolation implementation; their production role checks remain outstanding. Authenticated sign-in, new registration with email verification, and organisation-specific events, meetings, projects, judging and administration still require authorised live accounts. This release does not claim those workflows have been exercised on production.
+
 ## Organiser workspace iteration, 3 December 2026
 
 | Requirement and screen coverage | Current redesign evidence | Remaining check |
@@ -26,6 +32,6 @@ The baseline checkout omits `docs/PRD.md`. The reference is the last version bef
 | UI-008, responsiveness | Optimised desktop and mobile images, compact navigation, event discovery and date-led meeting layouts | Chrome at 320, 390, 768 and 1440 pixels |
 | UI-009, honest content | Real-data workspace catalogue, explicit loading/empty states, removal of static activity and service-health claims | Workspace overview and portal tests |
 
-Production adoption, authenticated verification on the chosen preview host, and resolution of the pre-existing registration close-time discrepancy are separate from visual acceptance. No migrations were added.
+Production adoption is recorded above. Authenticated verification and resolution of the pre-existing registration close-time discrepancy remain separate from visual acceptance. No migrations were added.
 
 The workspace follow-up covers event management and judging (EVT), meeting detail and minutes (MTG), project task views (PRJ-005), and organisation activity (AUD-004). Board and list share the permitted status choices and keep the existing task update endpoint. The audit screen uses the actor and item returned by the server. Its action filter explicitly covers the displayed page because the endpoint paginates without filtering by action. The original and redesigned routers contain the same 43 route declarations, including layouts and guards.

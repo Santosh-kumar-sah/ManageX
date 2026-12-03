@@ -5,13 +5,19 @@
 1. Inventory the routes and relevant UI-001 to UI-009 requirements, then keep the visual work on `redesign/organiser-workspace-ux` until reviewed.
 2. Use the shared shell and controls to improve every workspace, platform, participant and account surface that uses them. Give the organiser overview, event list, meeting schedule and project directory clearer task-first hierarchy. Preserve all route guards, API endpoints, forms, status transitions and permission checks.
 3. Check desktop and mobile layouts with temporary mocked data, then remove all review-only files. Run frontend tests, type checking, linting and the production build. Inspect the final diff for backend, database and deployment changes.
-4. Publish the review branch only after the checks. Review the new interface in an isolated preview; adopting it on the live `main` branch remains a separate release decision.
+4. Publish the review branch only after the checks. The product owner approved the live release on 3 December 2026; merge commit `5156581` was pushed to `main` and the live bundles were verified.
 
 1. **Baseline recorded.** The original version is tagged `ui-before-redesign`. The review branch started from the same verified GitHub main commit.
 2. **Visual implementation and local checks.** Compare the new homepage on desktop and mobile, scroll through Events, Meetings and Projects, and follow the existing registration and sign-in links. In a review workspace, check the organisation switcher, meeting filters, dialog focus, and project navigation.
 3. **User acceptance.** The product owner approved the sea-glass preview for production adoption on 30 November 2026.
 4. **Release after approval.** Recheck the frontend against then-current main, run the checks below and verify the preview host’s session configuration. Merge the reviewed UI branch into `main` with a merge commit; revert that merge commit with its first parent if a rollback is needed. Treat a push to an auto-deployed branch as a release.
 5. **Roll back if needed.** Revert the UI merge commit `b8ac9d4` with its first parent in a new reviewed change, retest and redeploy the frontend. Preserve unrelated work added since the baseline. The original UI tag `ui-before-redesign` is a reference, not an instruction to reset later changes.
+
+## Organiser release and next verification
+
+The pre-release live UI is tagged `ui-before-organiser-redesign` at `d87ba57`. The organiser redesign was merged at `5156581`. If rollback becomes necessary, revert `5156581` with its first parent, run the frontend checks, and deploy the new revert commit so later work is preserved.
+
+Live public-route and API smoke checks passed on 3 December 2026. Next, review the organiser interface on the live site at desktop and mobile widths. With authorised production test accounts, verify sign-in, email-verified registration, organisation switching, event management and registration, meetings, projects and tasks, member permissions, judging and platform administration. Record any observed defects before changing behaviour. The live account and verification inbox are prerequisites for the authenticated checks.
 
 ## Repeatable local checks
 
