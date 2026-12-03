@@ -1,5 +1,11 @@
 # Sea-glass UI release
 
+## General-event submissions consistency, 3 December 2026
+
+The product owner approved a minimal fix for the mismatch where a registered general-event attendee could submit a project but organisers had no corresponding Submissions tab. The existing organiser tab now appears for general events and shows a paginated, read-only list of attendee submissions from the existing staff endpoint. Hackathon-only teams, judging and results remain scoped to hackathons. Existing individual submission, event registration, API permission checks, backend and database behaviour are unchanged; no migration was added. This follows archived PRD EVT-007, which permits submissions by eligible individuals or teams.
+
+Local checks passed: 230 frontend tests, frontend type checking, linting (zero errors and 147 existing warnings), the production build and `git diff --check`. An authenticated live review is still needed to confirm an organiser can view real submissions on the deployed host.
+
 ## Module 3D presentation and event cards, 3 December 2026
 
 The product owner approved applying the three module concepts directly to `main` and asked for a more useful Events & Hackathons card. The Events, Meetings, and Projects index headers now use module-specific transparent WebP illustrations on pale green panels. Their existing nested workspace pages receive a faint related background image through the shared layout. Event cards now group the real event type, visibility, status, description, start time, and location, with a clearer link to the existing event detail route. Search, filters, creation actions, permission checks, route declarations, API calls, and form behaviour were preserved. This is a visual exception to the archived PRD's minimal-decoration direction; readable content and real-data requirements remain. No backend, database, configuration, or migration changed.

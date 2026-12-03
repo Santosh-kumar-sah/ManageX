@@ -1,5 +1,15 @@
 # Visual UI traceability
 
+## General-event submissions consistency, 3 December 2026
+
+| Requirement | Change | Verification |
+| --- | --- | --- |
+| Archived PRD EVT-007, individual and team submissions | General-event organisers can now open Submissions and see paginated attendee entries through the existing `event.view`-protected API; individual participant submission remains available | New general-event tab test and full frontend suite passed (230 tests) |
+| Archived PRD EVT-006, hackathon teams; EVT-008/009, judging and results | Hackathon-only controls remain conditional on event type | Existing hackathon tab tests passed |
+| UI-004/005, permission and tenant isolation | No backend, API route, tenant query or permission changes | Existing backend checks remain; authenticated live review outstanding |
+
+No migration was added. Type checking, linting and production build passed. This fix preserves the archived PRD's individual-submission capability rather than removing it from general events.
+
 ## Approved module visuals and event card, 3 December 2026
 
 | Requirement | Implementation evidence | Remaining check |

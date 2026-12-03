@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { EventDetailPage } from './EventDetailPage';
+import type { EventItem } from '@/types/events';
 import * as AuthContextModule from '@/api/AuthContext';
 import * as OrgContextModule from '@/api/OrgContext';
 import * as ClientModule from '@/api/client';
@@ -526,6 +527,26 @@ describe('EventDetailPage — Tabbed Navigation & Event Status Stepper UX', () =
     expect(html).toContain('data-testid="event-tab-judging"');
     expect(html).toContain('data-testid="event-tab-results"');
     expect(html).toContain('data-testid="event-tab-settings"');
+  });
+
+  it('shows individual submissions to general-event organisers without competition tabs', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/app/organisations/org-kiet/events/evt-hackathon-tabs']}>
+        <Routes>
+          <Route
+            path="/app/organisations/:orgId/events/:eventId"
+            element={<EventDetailPage initialEvent={{ ...mockHackathonEvent, eventType: 'general_event' } as EventItem} initialTab="submissions" />}
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(html).toContain('data-testid="event-tab-submissions"');
+    expect(html).toContain('Attendee submissions');
+    expect(html).toContain('No submissions yet.');
+    expect(html).not.toContain('data-testid="event-tab-teams"');
+    expect(html).not.toContain('data-testid="event-tab-judging"');
+    expect(html).not.toContain('data-testid="event-tab-results"');
   });
 
   it('3. Renders the 3 overview metric cards and participant instructions on default overview tab', () => {

@@ -238,6 +238,11 @@ export function EventDetailPage({
   const [isAssigningJudge, setIsAssigningJudge] = useState(false);
   const [orgMembers, setOrgMembers] = useState<Array<{ userId: string; fullName: string; email: string; status: string }>>([]);
   const [eventSubmissions, setEventSubmissions] = useState<Array<{ id: string; title: string }>>([]);
+  const [generalSubmissions, setGeneralSubmissions] = useState<SubmissionItem[]>([]);
+  const [generalSubmissionPage, setGeneralSubmissionPage] = useState(1);
+  const [generalSubmissionPages, setGeneralSubmissionPages] = useState(1);
+  const [generalSubmissionsLoading, setGeneralSubmissionsLoading] = useState(false);
+  const [generalSubmissionsError, setGeneralSubmissionsError] = useState<string | null>(null);
 
   const [showScoreModal, setShowScoreModal] = useState(false);
   const [activeSubForScoring, setActiveSubForScoring] = useState<JudgeWorkItem | null>(null);
@@ -525,6 +530,23 @@ export function EventDetailPage({
     }
   }, [effectiveOrgId, eventId]);
 
+  const fetchGeneralSubmissions = useCallback(async () => {
+    if (!effectiveOrgId || !eventId) return;
+    setGeneralSubmissionsLoading(true);
+    setGeneralSubmissionsError(null);
+    try {
+      const res = await apiClient<{ submissions: SubmissionItem[] }>(
+        `/organisations/${effectiveOrgId}/events/${eventId}/submissions?page=${generalSubmissionPage}&limit=20`
+      );
+      setGeneralSubmissions(res.data?.submissions || []);
+      setGeneralSubmissionPages(res.meta?.pagination?.totalPages || 1);
+    } catch (err) {
+      setGeneralSubmissionsError(err instanceof ApiError ? err.message : 'Could not load submissions.');
+    } finally {
+      setGeneralSubmissionsLoading(false);
+    }
+  }, [effectiveOrgId, eventId, generalSubmissionPage]);
+
   // Phase 02B: Fetch Event Rounds
   const fetchRoundsData = useCallback(async () => {
     if (!effectiveOrgId || !eventId) return;
@@ -590,6 +612,12 @@ export function EventDetailPage({
       fetchEventResults();
     }
   }, [event?.eventType, fetchTeams, fetchRoundsData, fetchJudgingData, fetchJudgeWork, fetchEventResults]);
+
+  useEffect(() => {
+    if (event?.eventType === 'general_event' && activeTab === 'submissions' && canViewParticipants) {
+      fetchGeneralSubmissions();
+    }
+  }, [event?.eventType, activeTab, canViewParticipants, fetchGeneralSubmissions]);
 
   useEffect(() => {
     if (canViewParticipants && event) {
@@ -1515,6 +1543,9 @@ export function EventDetailPage({
           {[
             { id: 'overview' as const, label: 'Overview' },
             { id: 'registrations' as const, label: 'Registrations', count: participants.length },
+            ...(event.eventType === 'general_event'
+              ? [{ id: 'submissions' as const, label: 'Submissions' }]
+              : []),
             ...(event.eventType === 'hackathon'
               ? [
                   { id: 'teams' as const, label: 'Teams', count: teams.length },
@@ -2268,9 +2299,49 @@ export function EventDetailPage({
         </div>
       )}
 
-      {/* Tab 4: Submissions (Hackathons only) */}
-      {activeTab === 'submissions' && event.eventType === 'hackathon' && (
+      {/* Submissions are available to individuals at general events and teams at hackathons. */}
+      {activeTab === 'submissions' && (
         <div className="space-y-6">
+          {event.eventType === 'general_event' && canViewParticipants && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Attendee submissions</CardTitle>
+                <CardDescription>Entries submitted by registered attendees for this event.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {generalSubmissionsLoading ? (
+                  <p role="status" className="text-sm text-slate-600">Loading submissions…</p>
+                ) : generalSubmissionsError ? (
+                  <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-rose-700">
+                    <span>{generalSubmissionsError}</span>
+                    <Button size="sm" variant="outline" onClick={fetchGeneralSubmissions}>Try again</Button>
+                  </div>
+                ) : generalSubmissions.length === 0 ? (
+                  <p className="text-sm text-slate-600">No submissions yet.</p>
+                ) : (
+                  <ul className="divide-y divide-slate-200">
+                    {generalSubmissions.map((submission) => (
+                      <li key={submission.id} className="space-y-2 py-4 first:pt-0 last:pb-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h3 className="font-semibold text-slate-900">{submission.title}</h3>
+                          <Badge variant="neutral">{submission.status}</Badge>
+                        </div>
+                        <p className="text-sm text-slate-600">
+                          {submission.submitterName || submission.submitterEmail || 'Attendee'}
+                        </p>
+                        {submission.description && <p className="text-sm text-slate-700 whitespace-pre-wrap">{submission.description}</p>}
+                        <div className="flex flex-wrap gap-4 text-sm">
+                          {submission.repositoryUrl && <a href={submission.repositoryUrl} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">Repository</a>}
+                          {submission.demoUrl && <a href={submission.demoUrl} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">Demo</a>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Pagination page={generalSubmissionPage} totalPages={generalSubmissionPages} onPageChange={setGeneralSubmissionPage} />
+              </CardContent>
+            </Card>
+          )}
           {/* Phase 6C: Project Submissions */}
           <Card>
             <CardHeader className="pb-3">

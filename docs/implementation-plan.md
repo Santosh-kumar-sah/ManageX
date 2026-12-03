@@ -1,5 +1,12 @@
 # UI review and release
 
+## General-event submission access, 3 December 2026
+
+1. Keep the existing individual submission capability specified by archived PRD EVT-007 and enforced by the backend.
+2. Expose the organiser Submissions tab for general events, display submitted entries through the existing paginated staff endpoint, and keep hackathon competition tabs and actions unchanged.
+3. Test general-event and hackathon tab visibility, run frontend type checking, linting, tests and build, then publish this narrow change directly to `main` as approved.
+4. Verify the deployed bundle and public routes. Authenticated production review needs an authorised organiser account.
+
 ## Approved module backgrounds and event cards, 3 December 2026
 
 1. Apply the approved, distinct 3D illustrations to the Events, Meetings, and Projects index heroes. Add restrained related artwork to nested module pages through the shared workspace layout.
