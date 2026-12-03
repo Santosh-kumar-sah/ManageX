@@ -516,4 +516,30 @@ describe('WorkspaceLayout — Permission-based Navigation & Operator Shortcuts',
     expect(meetingRouteHtml).not.toContain('Meetings Workspace');
     expect(meetingRouteHtml).toContain('Personal workspace');
   });
+
+  it('offers a labelled sidebar toggle and restores the saved desktop preference', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: { id: 'owner-1', email: 'owner@example.com', fullName: 'Owner', isPlatformAdmin: false, status: 'active' },
+      isLoading: false, isAuthenticated: true, refreshUser: vi.fn(), logout: vi.fn(),
+    });
+    vi.spyOn(OrgContextModule, 'useOrg').mockReturnValue({
+      organisations: [], activeOrg: null, activeDetails: null, isLoading: false,
+      switchOrg: vi.fn(), refreshOrganisations: vi.fn(), createOrganisation: vi.fn(),
+    });
+    const render = () => renderToStaticMarkup(<MemoryRouter><WorkspaceLayout /></MemoryRouter>);
+
+    const collapsed = render();
+    expect(collapsed).toContain('workspace-shell is-collapsed');
+    expect(collapsed).toContain('aria-label="Expand sidebar"');
+    expect(collapsed).toContain('aria-controls="workspace-navigation"');
+
+    vi.stubGlobal('window', { localStorage: { getItem: vi.fn(() => 'false') } });
+    try {
+      const expanded = render();
+      expect(expanded).toContain('class="workspace-shell"');
+      expect(expanded).toContain('aria-label="Collapse sidebar"');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

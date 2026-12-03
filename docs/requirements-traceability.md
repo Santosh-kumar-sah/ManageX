@@ -1,5 +1,16 @@
 # Visual UI traceability
 
+## Approved 3D overview and sidebar, 3 December 2026
+
+The product owner approved the generated full-page concept, including a static 3D welcome illustration, 3D card artwork and a collapsible sidebar. This records the visual exception to archived PRD UI-001's indigo/minimal-decoration direction; the PRD's readability, accessibility, responsive and real-data requirements still apply.
+
+| Requirement | Implementation evidence | Verification still required |
+| --- | --- | --- |
+| UI-001, UI-002 | Pale neutral canvas, restrained transparent WebP artwork, raised white cards and unchanged shared controls; production build passed | Production visual review |
+| UI-003, UI-007 | Labelled desktop toggle, persisted width choice, icon-rail tooltips, expand-and-focus organisation switcher, existing permission-aware links; local browser checks and 227 frontend tests passed | Keyboard and role-specific live review |
+| UI-008 | Desktop states and true 390-pixel mobile preview inspected with no document-level overflow; mobile menu retained | Production device review |
+| UI-004, UI-005, UI-009 | Existing routes, API, auth, tenant context and real organisation/tool data retained | Authenticated production flows require an authorised account |
+
 ## Organiser production release, 3 December 2026
 
 The product owner approved this UI iteration for the live website. Merge commit `5156581` is on `main`, and `ui-before-organiser-redesign` (`d87ba57`) preserves the previous live UI. The deployed host served the new frontend bundles. Public pages and entry routes returned 200; API health, CSRF and public events returned 200; unauthenticated session lookup returned the expected 401. No backend, database, route, API request or deployment configuration changed in this iteration, and no migration was added.

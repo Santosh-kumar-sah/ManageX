@@ -103,6 +103,10 @@ describe('Stage 2 — Workspace Overview & Dashboard UX', () => {
     expect(html).not.toContain('href="/app/organisations/org-test-123/meetings"');
     expect(html).not.toContain('href="/app/organisations/org-test-123/projects"');
     expect(html).toContain('Projects &amp; Tasks');
+    expect(html).toContain('src="/art/workspace-sculpture.webp"');
+    expect(html).toContain('src="/art/workspace-events.webp"');
+    expect(html).toContain('src="/art/workspace-meetings.webp"');
+    expect(html).toContain('src="/art/workspace-projects.webp"');
   });
 
   it('shows loading while real tools are unknown, including after switching organisations', () => {

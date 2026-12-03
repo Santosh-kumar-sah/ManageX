@@ -2,7 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2, CalendarDays, ChevronDown, ExternalLink, Grid2X2, LayoutDashboard, LogOut, Menu,
-  Plus, Settings, Shield, ShieldCheck, Trophy, Users, X, type LucideIcon,
+  PanelLeftClose, PanelLeftOpen, Plus, Settings, Shield, ShieldCheck, Trophy, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Brand } from '@/components/ui/Brand';
@@ -28,6 +28,8 @@ const personalLinks: NavItem[] = [
   { label: 'Create Organisation', href: '/app/organisations', icon: Plus },
 ];
 
+const sidebarPreferenceKey = 'managex-workspace-sidebar-collapsed';
+
 function NavigationGroup({ title, items, pathname, onNavigate }: {
   title?: string;
   items: NavItem[];
@@ -46,10 +48,10 @@ function NavigationGroup({ title, items, pathname, onNavigate }: {
           return (
             <li key={href}>
               {disabled ? (
-                <span className="workspace-nav-item is-disabled" aria-disabled="true">{content}<small>Off</small></span>
+                <span className="workspace-nav-item is-disabled" aria-disabled="true" title={label}>{content}<small>Off</small></span>
               ) : (
                 <Link to={href} className="workspace-nav-item" aria-current={active ? 'page' : undefined}
-                  onClick={onNavigate} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
+                  onClick={onNavigate} title={label} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>
                   {content}{external && <ExternalLink size={13} aria-label="Opens in a new tab" />}
                 </Link>
               )}
@@ -68,6 +70,13 @@ export function WorkspaceLayout() {
   const { activeOrg, activeDetails, organisations, switchOrg } = useOrg();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const organisationSelect = useRef<HTMLSelectElement>(null);
+  const focusOrganisationAfterExpand = useRef(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try { return window.localStorage.getItem(sidebarPreferenceKey) !== 'false'; }
+    catch { return true; }
+  });
   const [toolState, setToolState] = useState<WorkspaceToolsState>({ orgId: undefined });
   const [refreshKey, setRefreshKey] = useState(0);
   const orgId = activeOrg?.id;
@@ -95,6 +104,15 @@ export function WorkspaceLayout() {
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
+  useEffect(() => {
+    try { window.localStorage.setItem(sidebarPreferenceKey, String(sidebarCollapsed)); }
+    catch { /* Private browsing can block storage; the toggle still works for this visit. */ }
+    if (!sidebarCollapsed && focusOrganisationAfterExpand.current) {
+      focusOrganisationAfterExpand.current = false;
+      organisationSelect.current?.focus();
+    }
+  }, [sidebarCollapsed]);
+
   function refreshTools() {
     setToolState({ orgId });
     setRefreshKey(key => key + 1);
@@ -119,10 +137,17 @@ export function WorkspaceLayout() {
   function closeMenu() { setMenuOpen(false); }
 
   return (
-    <div className="workspace-shell">
+    <div className={sidebarCollapsed ? 'workspace-shell is-collapsed' : 'workspace-shell'}>
       <a className="workspace-skip" href="#workspace-content">Skip to content</a>
       <ColdStartBanner />
       <header className="workspace-topbar">
+        <button type="button" className="workspace-icon-button workspace-sidebar-toggle"
+          aria-controls="workspace-navigation" aria-expanded={!sidebarCollapsed}
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => setSidebarCollapsed(collapsed => !collapsed)}>
+          {sidebarCollapsed ? <PanelLeftOpen size={19} aria-hidden="true" /> : <PanelLeftClose size={19} aria-hidden="true" />}
+        </button>
         <Link to="/app" className="workspace-brand" aria-label="ManageX workspace"><Brand /></Link>
         <span className="workspace-topbar-divider" />
         <div className="workspace-current"><span>{activeOrg?.name || 'Personal workspace'}</span><strong>{currentPage}</strong></div>
@@ -144,7 +169,7 @@ export function WorkspaceLayout() {
               <label className="workspace-switcher">
                 <span>Organisation</span>
                 <span className="workspace-select-wrap"><Building2 size={17} aria-hidden="true" />
-                  <select value={activeOrg.id} aria-label="Switch organisation" onChange={event => {
+                  <select ref={organisationSelect} value={activeOrg.id} aria-label="Switch organisation" onChange={event => {
                     if (event.target.value !== activeOrg.id) {
                       void switchOrg(event.target.value);
                       navigate('/app');
@@ -156,6 +181,11 @@ export function WorkspaceLayout() {
                 </span>
               </label>
             )}
+            {activeOrg && <button type="button" className="workspace-switcher-expand" title={`Switch organisation: ${activeOrg.name}`}
+              aria-label={`Switch organisation: ${activeOrg.name}. Expand sidebar to choose another organisation.`}
+              onClick={() => { focusOrganisationAfterExpand.current = true; setSidebarCollapsed(false); }}>
+              <Building2 size={19} aria-hidden="true" />
+            </button>}
             <NavigationGroup pathname={pathname} onNavigate={closeMenu} items={[{ label: 'Overview', href: '/app', icon: LayoutDashboard }]} />
             <NavigationGroup pathname={pathname} onNavigate={closeMenu} title={activeOrg ? 'Workspace' : 'Personal'}
               items={activeOrg ? moduleLinks : personalLinks} />

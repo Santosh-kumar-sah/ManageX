@@ -1,5 +1,12 @@
 # UI review and release
 
+## Approved 3D workspace update, 3 December 2026
+
+1. Keep the existing workspace data, routes and permissions. Place one static 3D illustration in the overview hero and one in each of the three tool cards; ship compressed transparent WebP assets so the page stays responsive.
+2. Add a labelled desktop sidebar toggle with a saved browser preference. Keep the mobile menu unchanged and let users reach the organisation switcher from the collapsed rail.
+3. Verify the actual desktop layouts and a true 390-pixel viewport, including navigation, focus and horizontal overflow. Run frontend tests, type checking, lint and the production build; inspect the diff for functionality changes.
+4. Commit directly to `main` as the product owner requested, verify the new live bundles and assets, and record the rollback reference and any checks that require an authorised production account.
+
 ## Organiser workspace iteration, 3 December 2026
 
 1. Inventory the routes and relevant UI-001 to UI-009 requirements, then keep the visual work on `redesign/organiser-workspace-ux` until reviewed.

@@ -1,5 +1,13 @@
 # Sea-glass UI release
 
+## 3D organiser overview and collapsible sidebar, 3 December 2026
+
+The product owner approved the full-page concept with restrained 3D artwork in the welcome panel and three workspace cards, plus a desktop sidebar that expands and collapses. This visual direction is an explicit exception to the archived PRD's indigo/minimal-decoration language; the legibility, accessibility and real-data requirements remain. Work is being applied directly to `main` as requested.
+
+Four generated images were added as transparent WebP assets (about 360 KB together). The overview retains the existing real organisation and tool data, links, unavailable-tool states and customer copy. The desktop sidebar defaults to the approved icon-rail view, remembers its width choice locally, and keeps the organisation switcher available through an expand-and-focus control. The existing mobile navigation remains. No backend, API, route, permission, database or deployment configuration was changed, and no migration was added.
+
+Temporary local Chrome previews used clearly mocked organisation data only for visual review. Expanded and collapsed desktop layouts and a true 390-pixel mobile viewport were inspected; the mobile document width was 390 pixels with no horizontal overflow. Browser checks exercised the sidebar toggle, saved preference and organisation-switcher focus. The preview files and browser profiles were removed. Final local checks passed: 227 frontend tests, type checking, linting (zero errors and 147 existing warnings), a production build, and `git diff --check`. Live deployment verification is recorded after publication.
+
 ## Organiser workspace production release, 3 December 2026
 
 The product owner approved applying the organiser redesign to the live website. The reviewed UI branch was merged into `main` at `5156581` and pushed to GitHub. The previous live UI is preserved at tag `ui-before-organiser-redesign` (`d87ba57`) for rollback. The release changes frontend presentation, customer-facing text and documentation only; backend, database, route declarations, API calls and hosting configuration did not change. No migration was added.

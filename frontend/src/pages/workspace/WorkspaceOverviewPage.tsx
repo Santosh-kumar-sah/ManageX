@@ -7,6 +7,12 @@ import { useAuth } from '@/api/AuthContext';
 import { useOrg } from '@/api/OrgContext';
 import { workspaceTools, WorkspaceToolsContext } from './workspaceTools';
 
+const workspaceArtwork: Record<string, { src: string; width: number; height: number }> = {
+  events: { src: '/art/workspace-events.webp', width: 1536, height: 1024 },
+  meetings: { src: '/art/workspace-meetings.webp', width: 1536, height: 1024 },
+  projects: { src: '/art/workspace-projects.webp', width: 1312, height: 1199 },
+};
+
 export function WorkspaceOverviewPage() {
   const { user } = useAuth();
   const { activeOrg, isLoading } = useOrg();
@@ -58,11 +64,7 @@ export function WorkspaceOverviewPage() {
           <h1>{firstName ? `Welcome back, ${firstName}` : 'Welcome to your workspace'}</h1>
           <p>Choose an area to continue your work in {activeOrg.name}.</p>
         </div>
-        <div className="workspace-overview-identity">
-          <span className="workspace-overview-identity-label">Current organisation</span>
-          <strong>{activeOrg.name}</strong>
-          <span>{activeOrg.role?.name || 'Member'}</span>
-        </div>
+        <img className="workspace-overview-art" src="/art/workspace-sculpture.webp" alt="" aria-hidden="true" width="1536" height="1024" decoding="async" />
       </header>
 
       <div className="workspace-overview-grid">
@@ -84,8 +86,14 @@ export function WorkspaceOverviewPage() {
           ) : rows.length ? (
             <ul className="workspace-tool-grid">
               {rows.map(({ slug, name, description, icon: Icon, enabled }, index) => {
+                const artwork = workspaceArtwork[slug];
                 const content = <>
-                  <span className="workspace-tool-card-top"><span className="workspace-tool-icon"><Icon size={23} aria-hidden="true" /></span><span className="workspace-tool-number">0{index + 1}</span></span>
+                  <span className="workspace-tool-card-top">
+                    {artwork
+                      ? <img className="workspace-tool-art" src={artwork.src} alt="" aria-hidden="true" width={artwork.width} height={artwork.height} loading="lazy" decoding="async" />
+                      : <span className="workspace-tool-icon"><Icon size={23} aria-hidden="true" /></span>}
+                    <span className="workspace-tool-number">0{index + 1}</span>
+                  </span>
                   <span className="workspace-tool-card-copy"><strong>{name}</strong><span>{description}</span></span>
                   <span className="workspace-tool-card-bottom">{enabled ? 'Open workspace' : 'Currently off'}{enabled && <ArrowRight size={17} aria-hidden="true" />}</span>
                 </>;
