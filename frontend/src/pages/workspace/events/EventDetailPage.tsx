@@ -72,7 +72,7 @@ import {
 interface ParticipantsResponse {
   participants: RegistrationItem[];
   summary: {
-    activeRegistrations: number;
+    activeCount: number;
     capacity: number | null;
   };
   pagination: {
@@ -80,6 +80,18 @@ interface ParticipantsResponse {
     limit: number;
     total: number;
     totalPages: number;
+  };
+}
+
+export function getCapacityDisplay(summary: ParticipantsResponse['summary'], eventCapacity?: number | null) {
+  const capacity = eventCapacity ?? summary.capacity;
+  return {
+    count: summary.activeCount,
+    progress: capacity
+      ? Math.min(100, Math.round((summary.activeCount / capacity) * 100))
+      : summary.activeCount > 0 ? 100 : 0,
+    remaining: capacity == null ? null : Math.max(0, capacity - summary.activeCount),
+    isFull: capacity != null && summary.activeCount >= capacity,
   };
 }
 
@@ -184,8 +196,8 @@ export function EventDetailPage({
 
   // Phase 6B: Participants Roster State (Staff)
   const [participants, setParticipants] = useState<RegistrationItem[]>([]);
-  const [partSummary, setPartSummary] = useState<{ activeRegistrations: number; capacity: number | null }>({
-    activeRegistrations: 0,
+  const [partSummary, setPartSummary] = useState<ParticipantsResponse['summary']>({
+    activeCount: 0,
     capacity: null,
   });
   const [partPage, setPartPage] = useState(1);
@@ -1353,7 +1365,7 @@ export function EventDetailPage({
       event.capacity !== null &&
       event.capacity !== undefined &&
       partSummary.capacity !== null &&
-      partSummary.activeRegistrations >= event.capacity;
+      getCapacityDisplay(partSummary, event.capacity).isFull;
 
     if (isFull && (!myRegistration || myRegistration.status === 'withdrawn')) {
       return {
@@ -1407,6 +1419,7 @@ export function EventDetailPage({
   const allowedTransitions = ALLOWED_TRANSITIONS[event.status] || [];
   const regWindow = computeRegistrationState();
   const isTeamOwner = myTeam?.createdById === user?.id;
+  const capacityDisplay = getCapacityDisplay(partSummary, event.capacity);
 
   return (
     <div className="mx-events space-y-6">
@@ -1672,7 +1685,7 @@ export function EventDetailPage({
                 <div className="text-xs font-medium text-slate-500">Capacity</div>
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-2xl font-bold text-slate-900">
-                    {partSummary.activeRegistrations}
+                    {capacityDisplay.count}
                   </span>
                   <span className="text-sm text-slate-500">
                     of {event.capacity || 'Unlimited'}
@@ -1682,17 +1695,13 @@ export function EventDetailPage({
                   <div
                     className="bg-brand-600 h-2 rounded-full transition-all duration-300"
                     style={{
-                      width: `${
-                        event.capacity
-                          ? Math.min(100, Math.round((partSummary.activeRegistrations / event.capacity) * 100))
-                          : Math.min(100, partSummary.activeRegistrations > 0 ? 100 : 0)
-                      }%`,
+                      width: `${capacityDisplay.progress}%`,
                     }}
                   />
                 </div>
                 <div className="text-[11px] text-slate-400">
                   {event.capacity
-                    ? `${Math.max(0, event.capacity - partSummary.activeRegistrations)} seats remaining`
+                    ? `${capacityDisplay.remaining} seats remaining`
                     : 'Open capacity'}
                 </div>
               </CardContent>
@@ -1720,7 +1729,7 @@ export function EventDetailPage({
                   ) : (
                     <>
                       <div className="font-medium text-slate-800">Individual registration</div>
-                      <div className="text-slate-600">{partSummary.activeRegistrations} active participants</div>
+                      <div className="text-slate-600">{capacityDisplay.count} active participants</div>
                       <div className="text-slate-500 text-xs">{event.locationType?.replace('_', ' ') || 'In Person'}</div>
                     </>
                   )}
@@ -1859,7 +1868,7 @@ export function EventDetailPage({
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant="neutral" className="text-xs font-normal">
-                      Active: <strong className="ml-1 text-slate-900">{partSummary.activeRegistrations}</strong>
+                      Active: <strong className="ml-1 text-slate-900">{capacityDisplay.count}</strong>
                       {event.capacity ? ` / ${event.capacity}` : ' (unlimited)'}
                     </Badge>
                   </div>

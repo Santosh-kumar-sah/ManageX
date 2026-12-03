@@ -1,5 +1,12 @@
 # UI review and release
 
+## Event capacity count correction, 3 December 2026
+
+1. Align the event detail participant-summary type and state with the existing API field `activeCount`, as required by archived PRD EVT-005's active-registration capacity rule.
+2. Use the same count for the overview card, participant labels, remaining seats and full-capacity UI check. Test partial and full states.
+3. Run focused and full frontend tests, type checking, linting, build and diff checks; publish the narrow frontend fix directly to `main` as approved.
+4. Verify Netlify's new event-detail asset and public/API routes. A signed-in organiser account is still needed for a data-backed production check.
+
 ## General-event submission access, 3 December 2026
 
 1. Keep the existing individual submission capability specified by archived PRD EVT-007 and enforced by the backend.

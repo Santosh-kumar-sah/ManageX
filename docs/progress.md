@@ -1,5 +1,11 @@
 # Sea-glass UI release
 
+## Event capacity display fix, 3 December 2026
+
+The product owner reported a blank registered count, `NaN seats remaining` and a misleading full green capacity bar after refreshing an event. The participant API returns `summary.activeCount`, while the frontend expected `activeRegistrations`. The event detail page now uses the API field consistently for its count, progress, remaining seats, participant summary and full-capacity UI check. The backend registration limit remains the authoritative enforcement. No backend, API route, permission, database or migration changed.
+
+The capacity regression test covers partial (3 of 200) and full (200 of 200) states. Focused event-detail tests passed (14). All 231 frontend tests, type checking, linting (zero errors and 147 existing warnings), the production build and `git diff --check` passed locally. Live deployment verification follows below.
+
 ## General-event submissions consistency, 3 December 2026
 
 The product owner approved a minimal fix for the mismatch where a registered general-event attendee could submit a project but organisers had no corresponding Submissions tab. The existing organiser tab now appears for general events and shows a paginated, read-only list of attendee submissions from the existing staff endpoint. Hackathon-only teams, judging and results remain scoped to hackathons. Existing individual submission, event registration, API permission checks, backend and database behaviour are unchanged; no migration was added. This follows archived PRD EVT-007, which permits submissions by eligible individuals or teams.

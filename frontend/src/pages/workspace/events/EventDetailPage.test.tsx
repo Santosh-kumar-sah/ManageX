@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { EventDetailPage } from './EventDetailPage';
+import { EventDetailPage, getCapacityDisplay } from './EventDetailPage';
 import type { EventItem } from '@/types/events';
 import * as AuthContextModule from '@/api/AuthContext';
 import * as OrgContextModule from '@/api/OrgContext';
@@ -24,6 +24,23 @@ vi.mock('@/api/client', () => ({
     }
   },
 }));
+
+describe('event capacity display', () => {
+  it('uses the API activeCount for the count, remaining seats and progress bar', () => {
+    expect(getCapacityDisplay({ activeCount: 3, capacity: 200 }, 200)).toEqual({
+      count: 3,
+      progress: 2,
+      remaining: 197,
+      isFull: false,
+    });
+    expect(getCapacityDisplay({ activeCount: 200, capacity: 200 }, 200)).toEqual({
+      count: 200,
+      progress: 100,
+      remaining: 0,
+      isFull: true,
+    });
+  });
+});
 
 describe('EventDetailPage — Organiser Shareable Public Link', () => {
   beforeEach(() => {
