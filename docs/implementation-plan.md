@@ -1,5 +1,12 @@
 # UI review and release
 
+## Organiser workspace iteration, 3 December 2026
+
+1. Inventory the routes and relevant UI-001 to UI-009 requirements, then keep the visual work on `redesign/organiser-workspace-ux` until reviewed.
+2. Use the shared shell and controls to improve every workspace, platform, participant and account surface that uses them. Give the organiser overview, event list, meeting schedule and project directory clearer task-first hierarchy. Preserve all route guards, API endpoints, forms, status transitions and permission checks.
+3. Check desktop and mobile layouts with temporary mocked data, then remove all review-only files. Run frontend tests, type checking, linting and the production build. Inspect the final diff for backend, database and deployment changes.
+4. Publish the review branch only after the checks. Review the new interface in an isolated preview; adopting it on the live `main` branch remains a separate release decision.
+
 1. **Baseline recorded.** The original version is tagged `ui-before-redesign`. The review branch started from the same verified GitHub main commit.
 2. **Visual implementation and local checks.** Compare the new homepage on desktop and mobile, scroll through Events, Meetings and Projects, and follow the existing registration and sign-in links. In a review workspace, check the organisation switcher, meeting filters, dialog focus, and project navigation.
 3. **User acceptance.** The product owner approved the sea-glass preview for production adoption on 30 November 2026.

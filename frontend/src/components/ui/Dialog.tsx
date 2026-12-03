@@ -69,7 +69,7 @@ export function Dialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto p-4 sm:p-6 bg-slate-900/40 backdrop-blur-xs animate-in fade-in"
+      className="fixed inset-0 z-50 overflow-y-auto p-3 sm:p-6 bg-slate-950/50 backdrop-blur-xs animate-in fade-in"
       role="dialog"
       ref={dialogRef}
       tabIndex={-1}
@@ -80,20 +80,21 @@ export function Dialog({
       <div className="flex min-h-full items-center justify-center py-2 sm:py-4">
         <div
           className={cn(
-            'relative w-full max-w-lg rounded-lg border border-border bg-white p-6 shadow-lg duration-200 max-h-[calc(100vh-2rem)] sm:max-h-[calc(100vh-4rem)] flex flex-col my-auto',
+            'relative w-full max-w-lg rounded-2xl border border-border bg-white p-5 sm:p-7 shadow-[0_24px_80px_rgba(12,31,22,0.22)] duration-200 max-h-[calc(100vh-1.5rem)] sm:max-h-[calc(100vh-4rem)] flex flex-col my-auto',
             className
           )}
         >
           <button
+            type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 rounded-sm p-1 text-slate-400 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 z-10"
+            className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 z-10"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />
           </button>
 
           {title && (
-            <h2 id={dialogId + '-title'} className="text-lg font-semibold text-slate-900 mb-1 pr-6 shrink-0">
+            <h2 id={dialogId + '-title'} className="text-xl font-semibold tracking-tight text-slate-900 mb-1 pr-8 shrink-0">
               {title}
             </h2>
           )}

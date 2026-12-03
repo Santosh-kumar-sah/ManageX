@@ -321,8 +321,8 @@ export function MembersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Members & Roles</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Manage members, roles and pending invitations for <strong className="text-slate-700">{activeOrg?.name || 'this organisation'}</strong>.
+          <p className="text-sm text-slate-600 mt-1">
+            Invite people and manage access for <strong className="text-slate-800">{activeOrg?.name || 'this organisation'}</strong>.
           </p>
         </div>
 
@@ -338,7 +338,7 @@ export function MembersPage() {
             className="gap-1.5 self-start sm:self-auto"
           >
             <UserPlus className="h-4 w-4" />
-            <span>Invite Member</span>
+            <span>Invite member</span>
           </Button>
         )}
       </div>
@@ -358,8 +358,8 @@ export function MembersPage() {
       {/* Members Table */}
       <Card>
         <CardHeader className="p-5 pb-4 border-b border-border">
-          <CardTitle className="text-base">Active Members ({members.length})</CardTitle>
-          <CardDescription className="text-xs">
+          <CardTitle className="text-base">Members ({members.length})</CardTitle>
+          <CardDescription className="text-sm">
             People who can access this workspace and their roles.
           </CardDescription>
         </CardHeader>
@@ -396,8 +396,8 @@ export function MembersPage() {
                   return (
                     <TableRow key={member.membershipId}>
                       <TableCell>
-                        <div className="font-medium text-slate-900 text-xs">{member.fullName}</div>
-                        <div className="text-[11px] text-slate-400">{member.email}</div>
+                        <div className="font-semibold text-slate-900 text-sm">{member.fullName}</div>
+                        <div className="text-xs text-slate-600">{member.email}</div>
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1 items-center">

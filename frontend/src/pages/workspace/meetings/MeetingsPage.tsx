@@ -65,7 +65,7 @@ function formatSchedule(startAt: string, endAt: string, timezone: string) {
       month: 'short', day: '2-digit', timeZone: timezone || 'UTC',
     }).formatToParts(start);
     const range = new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium', timeStyle: 'short', timeZone: timezone || 'UTC',
+      timeStyle: 'short', timeZone: timezone || 'UTC',
     }).formatRange(start, end);
     return { month: parts.find(part => part.type === 'month')?.value, day: parts.find(part => part.type === 'day')?.value, range };
   } catch {
@@ -314,13 +314,13 @@ export function MeetingsPage({
             onClick={() => setIsScheduleOpen(true)}
           >
             <Plus className="h-4 w-4" />
-            Schedule Meeting
+            Schedule meeting
           </Button>
         )}
       </div>
 
       {/* Top-Level Navigation Tabs */}
-      <div role="group" aria-label="Meeting views" className="flex flex-wrap border-b border-border gap-x-5 gap-y-2">
+      <div role="group" aria-label="Meeting views" className="meeting-view-tabs flex flex-wrap border-b border-border gap-x-5 gap-y-2">
         <button
           type="button"
           onClick={() => setActiveTab('meetings')}
@@ -344,10 +344,11 @@ export function MeetingsPage({
               : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
           }`}
           aria-pressed={activeTab === 'action-items'}
+          aria-label="My action items"
           data-testid="tab-action-items"
         >
           <CheckSquare className="h-4 w-4" />
-          <span>My Action Items</span>
+          <span>Action items</span>
         </button>
         <button
           type="button"
@@ -389,9 +390,9 @@ export function MeetingsPage({
           )}
 
           {/* Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 py-2">
+      <div className="meeting-filters flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 py-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -444,7 +445,7 @@ export function MeetingsPage({
             aria-label="Meeting status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
           >
             <option value="all">All Statuses</option>
             <option value="scheduled">Scheduled</option>
@@ -548,9 +549,9 @@ export function MeetingsPage({
           )}
 
           {/* Filter and Search Bar for Action Items */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 py-2">
+          <div className="meeting-filters flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 py-2">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
               <Input aria-label="Search action items or meetings"
                 value={actionItemSearch}
                 onChange={(e) => setActionItemSearch(e.target.value)}

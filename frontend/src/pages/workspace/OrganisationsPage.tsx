@@ -73,7 +73,7 @@ export function OrganisationsPage() {
           }}
         >
           <Plus className="h-4 w-4" />
-          <span>New Organisation</span>
+          <span>Create organisation</span>
         </Button>
       </div>
 
@@ -85,9 +85,9 @@ export function OrganisationsPage() {
       ) : organisations.length === 0 ? (
         <Card className="border-dashed border-slate-300 bg-slate-50/50 flex flex-col justify-center items-center p-12 text-center">
           <Building2 className="h-10 w-10 text-slate-400 mb-3 stroke-1" />
-          <h3 className="text-base font-semibold text-slate-900">No Organisations Found</h3>
-          <p className="text-xs text-slate-500 max-w-sm mt-1 mb-4">
-            You are not currently a member of any organisation. Create an organisation to begin managing events, meetings, and projects.
+          <h3 className="text-base font-semibold text-slate-900">No organisations yet</h3>
+          <p className="text-sm text-slate-600 max-w-sm mt-1 mb-4">
+            Create a workspace for your team to manage events, meetings and projects.
           </p>
           <Button
             size="sm"
@@ -96,7 +96,7 @@ export function OrganisationsPage() {
               setIsCreateOpen(true);
             }}
           >
-            Create Your First Organisation
+            Create organisation
           </Button>
         </Card>
       ) : (
@@ -115,17 +115,13 @@ export function OrganisationsPage() {
                       {org.name.charAt(0)}
                     </div>
                     {isCurrent ? (
-                      <Badge variant="brand">Active Workspace</Badge>
+                      <Badge variant="brand">Current workspace</Badge>
                     ) : (
                       <Badge variant="neutral">{org.role.name}</Badge>
                     )}
                   </div>
                   <CardTitle className="text-base text-slate-900">{org.name}</CardTitle>
-                  <CardDescription className="text-xs flex items-center gap-2 mt-1">
-                    <span>
-                      Workspace handle: <code className="bg-slate-100 px-1 py-0.5 rounded text-[11px]">{org.slug}</code>
-                    </span>
-                    <span>•</span>
+                  <CardDescription className="text-sm flex items-center gap-2 mt-1">
                     <span className="flex items-center gap-1">
                       <Users className="h-3 w-3 text-slate-400" />
                       {org.memberCount} {org.memberCount === 1 ? 'member' : 'members'}
@@ -133,10 +129,10 @@ export function OrganisationsPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-5 pt-0 border-t border-border mt-3 flex justify-between items-center text-xs text-slate-500">
-                  <span className="text-[11px] text-slate-400">Your Role: {org.role.name}</span>
+                  <span className="text-xs text-slate-600">Your role: {org.role.name}</span>
                   {isCurrent ? (
                     <span className="font-semibold text-brand-600 flex items-center gap-1 text-xs">
-                      <Check className="h-3.5 w-3.5" /> Currently Active
+                      <Check className="h-3.5 w-3.5" /> Current workspace
                     </span>
                   ) : (
                     <Button
@@ -145,7 +141,7 @@ export function OrganisationsPage() {
                       onClick={() => switchOrg(org.id)}
                       className="text-brand-600 hover:text-brand-700 hover:bg-brand-50 gap-1 text-xs h-7 px-2"
                     >
-                      <span>Switch Context</span>
+                      <span>Open workspace</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Button>
                   )}
@@ -160,8 +156,8 @@ export function OrganisationsPage() {
       <Dialog
         isOpen={isCreateOpen}
         onClose={() => !isSubmitting && setIsCreateOpen(false)}
-        title="Create New Organisation"
-        description="Set up a new organization workspace. You will automatically be designated as the Organisation Owner."
+        title="Create organisation"
+        description="Set up a workspace for your team. You can invite members after setup."
       >
         <form onSubmit={handleCreate} className="space-y-4 mt-2">
           {errorMsg && (
@@ -170,7 +166,7 @@ export function OrganisationsPage() {
             </Alert>
           )}
 
-          <FormField label="Organisation Name" required htmlFor="org-name" helperText="The public display name for your company or team.">
+          <FormField label="Organisation name" required htmlFor="org-name" helperText="The name your team will see in ManageX.">
             <Input
               id="org-name"
               placeholder="e.g. Acme Corporation"
@@ -182,9 +178,9 @@ export function OrganisationsPage() {
           </FormField>
 
           <FormField
-            label="Workspace handle (optional)"
+            label="Workspace URL name (optional)"
             htmlFor="org-slug"
-            helperText="Unique URL identifier. If omitted, will be generated automatically from the name."
+            helperText="Used in workspace links. We can make one from the name."
           >
             <Input
               id="org-slug"
@@ -206,7 +202,7 @@ export function OrganisationsPage() {
               Cancel
             </Button>
             <Button type="submit" size="sm" isLoading={isSubmitting}>
-              Create Organisation
+              Create organisation
             </Button>
           </div>
         </form>

@@ -40,7 +40,7 @@ export function FormField({
       {label && (
         <label
           htmlFor={fieldId}
-          className="block text-sm font-medium text-slate-700"
+          className="block text-sm font-semibold text-slate-800"
         >
           {label}
           {required && <span className="ml-1 text-red-500" aria-hidden="true">*</span>}
@@ -48,11 +48,11 @@ export function FormField({
       )}
       {control}
       {error ? (
-        <p id={messageId} className="text-xs text-red-600 font-medium" role="alert">
+        <p id={messageId} className="text-[13px] text-red-700 font-medium" role="alert">
           {error}
         </p>
       ) : helperText ? (
-        <p id={messageId} className="text-xs text-slate-500">{helperText}</p>
+        <p id={messageId} className="text-[13px] leading-relaxed text-slate-600">{helperText}</p>
       ) : null}
     </div>
   );

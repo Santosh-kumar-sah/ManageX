@@ -111,6 +111,10 @@ export function WorkspaceLayout() {
     if (canAccess('org.audit.view', 'org.audit.read')) settingsLinks.push({ label: 'Audit log', href: orgHref + '/audit-logs', icon: ShieldCheck });
     if (canAccess('org.edit', 'org.update', 'org.settings.manage', 'org.owner.transfer')) settingsLinks.push({ label: 'Organisation Settings', href: orgHref + '/settings', icon: Settings });
   }
+  const currentPage = pathname === '/app' ? 'Overview'
+    : moduleInfo?.name
+      || (pathname.startsWith('/app/judge') ? 'Judge workspace' : settingsLinks.find(item => pathname.startsWith(item.href))?.label)
+      || (pathname === '/app/organisations' ? 'All organisations' : 'Workspace');
 
   function closeMenu() { setMenuOpen(false); }
 
@@ -121,7 +125,7 @@ export function WorkspaceLayout() {
       <header className="workspace-topbar">
         <Link to="/app" className="workspace-brand" aria-label="ManageX workspace"><Brand /></Link>
         <span className="workspace-topbar-divider" />
-        <span className="workspace-current">{activeOrg?.name || 'Personal workspace'}</span>
+        <div className="workspace-current"><span>{activeOrg?.name || 'Personal workspace'}</span><strong>{currentPage}</strong></div>
         <div className="workspace-account">
           <Avatar name={user?.fullName || user?.email || 'User'} size="sm" />
           <span className="workspace-account-name">{user?.fullName || user?.email}<small>{activeOrg?.role?.name || (user?.isPlatformAdmin ? 'Platform admin' : 'Participant')}</small></span>

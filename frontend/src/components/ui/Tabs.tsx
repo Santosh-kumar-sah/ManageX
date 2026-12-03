@@ -16,15 +16,16 @@ export interface TabsProps {
 export function Tabs({ tabs, activeTab, onChange, className }: TabsProps) {
   return (
     <div className={cn('border-b border-border', className)}>
-      <nav className="-mb-px flex gap-4 overflow-x-auto px-1 sm:gap-6" aria-label="Tabs">
+      <nav className="-mb-px flex gap-3 overflow-x-auto px-1 sm:gap-5" aria-label="Tabs">
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab;
           return (
             <button
+              type="button"
               key={tab.id}
               onClick={() => onChange(tab.id)}
               className={cn(
-                'whitespace-nowrap border-b-2 py-3 px-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
+                'whitespace-nowrap border-b-[3px] py-3 px-1 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500',
                 isActive
                   ? 'border-brand-600 text-brand-600'
                   : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'

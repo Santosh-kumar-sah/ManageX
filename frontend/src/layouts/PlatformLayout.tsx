@@ -16,12 +16,12 @@ export function PlatformLayout() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="platform-shell min-h-screen flex flex-col bg-slate-50">
       <a href="#platform-content" className="mx-skip">Skip to content</a>
       <ColdStartBanner />
 
       {/* Platform Header with Distinct Visual Identity */}
-      <header className="bg-[#172a24] text-white border-b border-[#31473d]">
+      <header className="platform-header bg-[#172a24] text-white border-b border-[#31473d]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-4">
             <Link to="/platform" className="flex items-center gap-2.5 font-bold text-base tracking-tight text-white">
