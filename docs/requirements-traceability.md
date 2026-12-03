@@ -8,7 +8,7 @@
 | UI-003, UI-007, UI-008 | Existing workspace navigation, links and controls retained; three module indexes inspected at 1440 and 390 pixels with no horizontal overflow | Authenticated keyboard and device review |
 | UI-004, UI-005, UI-009 | No API, backend, route, permission, tenant or database changes; two event-card tests and 229 frontend tests passed | Production role and workflow checks need an authorised account |
 
-No migration was added. Local type checking, linting and production build passed. The next phase is direct `main` release and live asset verification.
+No migration was added. Local type checking, linting and production build passed. Commit `71b527c` is on `main`; tag `ui-before-3d-modules` preserves the prior version. Netlify served the expected frontend bundles and three new images, and public routes and API reads returned 200. The GitHub workflow API was rate-limited, so CI status was not confirmed. Owner visual review and authenticated role/workflow checks remain open.
 
 ## Approved 3D overview and sidebar, 3 December 2026
 
