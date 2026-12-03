@@ -7,6 +7,8 @@
 3. Verify the actual desktop layouts and a true 390-pixel viewport, including navigation, focus and horizontal overflow. Run frontend tests, type checking, lint and the production build; inspect the diff for functionality changes.
 4. Commit directly to `main` as the product owner requested, verify the new live bundles and assets, and record the rollback reference and any checks that require an authorised production account.
 
+The release was completed at `9dbb98b`, with rollback tag `ui-before-3d-workspace` at `45fb6cf`. Public-route and asset checks passed on the live Netlify host. The next phase is owner review and authenticated live checks of the sidebar, organisation switcher and existing module flows. Those checks depend on an authorised production account; they do not require a new branch.
+
 ## Organiser workspace iteration, 3 December 2026
 
 1. Inventory the routes and relevant UI-001 to UI-009 requirements, then keep the visual work on `redesign/organiser-workspace-ux` until reviewed.

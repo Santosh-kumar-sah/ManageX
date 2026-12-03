@@ -6,10 +6,12 @@ The product owner approved the generated full-page concept, including a static 3
 
 | Requirement | Implementation evidence | Verification still required |
 | --- | --- | --- |
-| UI-001, UI-002 | Pale neutral canvas, restrained transparent WebP artwork, raised white cards and unchanged shared controls; production build passed | Production visual review |
+| UI-001, UI-002 | Pale neutral canvas, restrained transparent WebP artwork, raised white cards and unchanged shared controls; production build and live asset delivery passed | Owner visual review |
 | UI-003, UI-007 | Labelled desktop toggle, persisted width choice, icon-rail tooltips, expand-and-focus organisation switcher, existing permission-aware links; local browser checks and 227 frontend tests passed | Keyboard and role-specific live review |
 | UI-008 | Desktop states and true 390-pixel mobile preview inspected with no document-level overflow; mobile menu retained | Production device review |
 | UI-004, UI-005, UI-009 | Existing routes, API, auth, tenant context and real organisation/tool data retained | Authenticated production flows require an authorised account |
+
+The 3D update was published to `main` at `9dbb98b`; tag `ui-before-3d-workspace` (`45fb6cf`) is the rollback reference. The live host served both new frontend bundles and all four WebP assets with 200 responses and correct types. Public route and API smoke checks passed. GitHub CI passed its three frontend jobs; its unchanged backend migration and backend lint steps failed as on the prior main commit. No migration or security rule changed in this UI release.
 
 ## Organiser production release, 3 December 2026
 
