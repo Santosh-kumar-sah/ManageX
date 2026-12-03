@@ -1,5 +1,11 @@
 # Sea-glass UI release
 
+## Module 3D presentation and event cards, 3 December 2026
+
+The product owner approved applying the three module concepts directly to `main` and asked for a more useful Events & Hackathons card. The Events, Meetings, and Projects index headers now use module-specific transparent WebP illustrations on pale green panels. Their existing nested workspace pages receive a faint related background image through the shared layout. Event cards now group the real event type, visibility, status, description, start time, and location, with a clearer link to the existing event detail route. Search, filters, creation actions, permission checks, route declarations, API calls, and form behaviour were preserved. This is a visual exception to the archived PRD's minimal-decoration direction; readable content and real-data requirements remain. No backend, database, configuration, or migration changed.
+
+Temporary local Chrome previews rendered the three module indexes with mocked data at 1440 and 390 pixels. All three mobile documents had no horizontal overflow; the event card was inspected in full. Preview files and browser profiles were removed. Local verification passed 229 frontend tests (including two new event-card tests), type checking, linting (zero errors and 147 pre-existing warnings), a production build, and `git diff --check`. The signed-in production workflows still require an authorised account for live verification.
+
 ## 3D organiser overview and collapsible sidebar, 3 December 2026
 
 The product owner approved the full-page concept with restrained 3D artwork in the welcome panel and three workspace cards, plus a desktop sidebar that expands and collapses. This visual direction is an explicit exception to the archived PRD's indigo/minimal-decoration language; the legibility, accessibility and real-data requirements remain. Work is being applied directly to `main` as requested.

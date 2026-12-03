@@ -1,5 +1,15 @@
 # Visual UI traceability
 
+## Approved module visuals and event card, 3 December 2026
+
+| Requirement | Implementation evidence | Remaining check |
+| --- | --- | --- |
+| UI-001, UI-002 | Three distinct compressed WebP illustrations, shared module hero treatment and enhanced event card using actual event fields; approved visual exception to the archived PRD's minimal-decoration language | Owner review on the live host |
+| UI-003, UI-007, UI-008 | Existing workspace navigation, links and controls retained; three module indexes inspected at 1440 and 390 pixels with no horizontal overflow | Authenticated keyboard and device review |
+| UI-004, UI-005, UI-009 | No API, backend, route, permission, tenant or database changes; two event-card tests and 229 frontend tests passed | Production role and workflow checks need an authorised account |
+
+No migration was added. Local type checking, linting and production build passed. The next phase is direct `main` release and live asset verification.
+
 ## Approved 3D overview and sidebar, 3 December 2026
 
 The product owner approved the generated full-page concept, including a static 3D welcome illustration, 3D card artwork and a collapsible sidebar. This records the visual exception to archived PRD UI-001's indigo/minimal-decoration direction; the PRD's readability, accessibility, responsive and real-data requirements still apply.

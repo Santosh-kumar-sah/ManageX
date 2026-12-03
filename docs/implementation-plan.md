@@ -1,5 +1,14 @@
 # UI review and release
 
+## Approved module backgrounds and event cards, 3 December 2026
+
+1. Apply the approved, distinct 3D illustrations to the Events, Meetings, and Projects index heroes. Add restrained related artwork to nested module pages through the shared workspace layout.
+2. Improve the event card hierarchy while keeping its real event fields, status, destination, search, filtering, creation and permission behaviour.
+3. Inspect desktop and mobile screens with temporary mock data, remove preview files, and run frontend tests, type checking, linting, build, and diff checks.
+4. Commit and push directly to `main`, preserve the previous version with a rollback tag, verify live assets and public routes, and report checks requiring authorised production credentials.
+
+Implementation and local checks passed: 229 frontend tests, type checking, linting with 147 existing warnings and no errors, a production build, and desktop/mobile visual inspection. Release and live verification are the remaining steps.
+
 ## Approved 3D workspace update, 3 December 2026
 
 1. Keep the existing workspace data, routes and permissions. Place one static 3D illustration in the overview hero and one in each of the three tool cards; ship compressed transparent WebP assets so the page stays responsive.

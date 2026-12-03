@@ -101,35 +101,33 @@ export function ProjectsPage() {
 
   return (
     <div className="projects-page space-y-6">
-      <Breadcrumbs
-        items={[
-          { label: 'Workspace', href: '/app' },
-          { label: activeOrg?.name || 'Organisation', href: '/app' },
-          { label: 'Projects & Tasks' },
-        ]}
-      />
-
-      {/* Header */}
-      <div className="project-heading flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
+      <header className="project-heading module-hero">
+        <div className="module-hero-copy">
+          <Breadcrumbs
+            items={[
+              { label: 'Workspace', href: '/app' },
+              { label: activeOrg?.name || 'Organisation', href: '/app' },
+              { label: 'Projects & Tasks' },
+            ]}
+          />
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Projects & Tasks
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
             Manage project members, assign tasks and track deadlines.
           </p>
+          {canCreateProject && (
+            <Button
+              variant="primary"
+              onClick={() => setIsCreateOpen(true)}
+              className="mt-5 flex items-center gap-1.5 shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>New project</span>
+            </Button>
+          )}
         </div>
-        {canCreateProject && (
-          <Button
-            variant="primary"
-            onClick={() => setIsCreateOpen(true)}
-            className="flex items-center gap-1.5 self-start sm:self-auto shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>New project</span>
-          </Button>
-        )}
-      </div>
+      </header>
 
       {accessDenied ? (
         <Card className="border-red-200 bg-red-50/20 p-8 text-center max-w-xl mx-auto my-8">

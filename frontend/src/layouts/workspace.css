@@ -74,6 +74,21 @@ a.workspace-nav-item:hover { color: white; background: #2a493d; }
 .workspace-overview-hero h1 { margin-top: .6rem; }
 .workspace-overview-hero-main > p:last-child, .workspace-overview-hero-personal > div > p:last-child { max-width: 56ch; margin-top: .65rem; color: #476357; font-size: .96rem; line-height: 1.5; }
 .workspace-overview-art { justify-self: end; width: min(100%, 23rem); height: auto; max-height: 15rem; object-fit: contain; filter: drop-shadow(0 12px 15px rgba(21, 73, 46, .1)); }
+.mx-events { --module-art: url('/art/module-events.webp'); }
+.meetings-page { --module-art: url('/art/module-meetings.webp'); }
+.projects-page { --module-art: url('/art/module-projects.webp'); }
+.workspace-content .module-hero { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 16rem; padding: clamp(1.5rem, 3vw, 2.5rem); border: 1px solid #d0e2d5; border-radius: 1.1rem; background: radial-gradient(circle at 82% 55%, #dcefe4, #edf4ef 60%, #eaf2ed); overflow: hidden; }
+.module-hero::after { content: ''; position: absolute; right: clamp(.5rem, 2vw, 2rem); top: 50%; width: min(31%, 21rem); height: 94%; background: var(--module-art) center / contain no-repeat; transform: translateY(-50%); pointer-events: none; }
+.module-hero > * { position: relative; z-index: 1; }
+.module-hero-copy { width: min(100%, calc(100% - 21rem)); min-width: 0; }
+.module-hero h1 { margin-top: .65rem; }
+.module-hero p { max-width: 56ch; }
+.module-hero > button { align-self: flex-start; margin-top: 1.2rem; }
+.workspace-content[data-module-art] { position: relative; isolation: isolate; background: radial-gradient(circle at 95% 6%, rgba(224,241,230,.65), transparent 27rem); }
+.workspace-content[data-module-art]::before { content: ''; position: absolute; top: 1.5rem; right: 1.5rem; z-index: -1; width: min(27%, 20rem); height: 15rem; background-position: right top; background-size: contain; background-repeat: no-repeat; opacity: .16; pointer-events: none; }
+.workspace-content[data-module-art='events']::before { background-image: url('/art/module-events.webp'); }
+.workspace-content[data-module-art='meetings']::before { background-image: url('/art/module-meetings.webp'); }
+.workspace-content[data-module-art='projects']::before { background-image: url('/art/module-projects.webp'); }
 .workspace-overview-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: 1.5rem; align-items: start; margin-top: 2rem; }
 .workspace-overview-main { min-width: 0; }
 .workspace-section-heading { display: flex; align-items: end; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1.2rem; }
@@ -152,6 +167,11 @@ a.workspace-tool-card:focus-visible { outline: 3px solid #14664f; outline-offset
   .workspace-overview-grid { grid-template-columns: minmax(0, 1fr); }
   .workspace-overview-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 54rem) {
+  .workspace-content .module-hero { min-height: 0; }
+  .module-hero-copy { width: 100%; }
+  .module-hero::after { position: relative; inset: auto; order: 2; align-self: center; width: min(100%, 16rem); height: 10rem; margin-top: .4rem; transform: none; }
+}
 @media (min-width: 64rem) {
   .workspace-shell.is-collapsed .workspace-frame { grid-template-columns: 5.25rem minmax(0, 1fr); }
   .workspace-shell.is-collapsed .workspace-rail { padding: 1rem .55rem 2rem; }
@@ -181,6 +201,8 @@ a.workspace-tool-card:focus-visible { outline: 3px solid #14664f; outline-offset
   .workspace-content { padding: 1.25rem 1rem 3rem; }
   .workspace-overview-hero { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .workspace-overview-art { justify-self: center; max-height: 10rem; }
+  .module-hero::after { height: 8rem; }
+  .workspace-content[data-module-art]::before { width: 10rem; height: 8rem; opacity: .1; }
   .workspace-overview-hero-personal > svg { display: none; }
   .workspace-tool-card { min-height: 17rem; }
   .workspace-overview-aside, .workspace-tool-grid { grid-template-columns: minmax(0, 1fr); }

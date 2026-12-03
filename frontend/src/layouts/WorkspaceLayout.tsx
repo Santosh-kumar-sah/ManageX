@@ -83,6 +83,7 @@ export function WorkspaceLayout() {
   const orgHref = '/app/organisations/' + orgId;
   const result = toolState.orgId === orgId ? toolState : { orgId };
   const moduleInfo = activeOrg && workspaceTools.find(tool => pathname === orgHref + '/' + tool.slug || pathname.startsWith(orgHref + '/' + tool.slug + '/'));
+  const moduleSubpage = moduleInfo && pathname !== orgHref + '/' + moduleInfo.slug;
   const membership = activeDetails?.organisation?.id === orgId ? activeDetails?.membership : undefined;
   const role = membership?.role?.slug || activeOrg?.role?.slug;
   const admin = role === 'organisation_owner' || role === 'organisation_admin';
@@ -197,7 +198,7 @@ export function WorkspaceLayout() {
               items={[{ label: 'Platform administration', href: '/platform', icon: ShieldCheck }]} />}
           </nav>
         </aside>
-        <main id="workspace-content" tabIndex={-1} className="workspace-content">
+        <main id="workspace-content" tabIndex={-1} className="workspace-content" data-module-art={moduleSubpage ? moduleInfo.slug : undefined}>
           <WorkspaceToolsContext.Provider value={{ ...result, refresh: refreshTools, canOpenSettings }}>
             <Suspense fallback={<p role="status" className="text-slate-600">Loading this page…</p>}><Outlet /></Suspense>
           </WorkspaceToolsContext.Provider>

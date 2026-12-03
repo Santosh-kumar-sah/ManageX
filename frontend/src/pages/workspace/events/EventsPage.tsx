@@ -14,7 +14,7 @@ import {
   MapPin,
   Globe,
   Clock,
-  ChevronRight,
+  ArrowRight,
 
   ShieldAlert,
 } from 'lucide-react';
@@ -26,6 +26,44 @@ import {
   EVENT_STATUS_VARIANTS,
 } from '@/types/events';
 import { CreateEventDialog } from './CreateEventDialog';
+
+function formatEventDate(isoString: string, timezone: string) {
+  try {
+    const date = new Date(isoString);
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
+      timeZone: timezone, timeZoneName: 'short',
+    }).format(date);
+  } catch {
+    return new Date(isoString).toLocaleString();
+  }
+}
+
+export function EventListCard({ evt, orgId }: { evt: EventItem; orgId: string | undefined }) {
+  return (
+    <li>
+      <Link className="mx-event-list-row" to={`/app/organisations/${orgId}/events/${evt.id}`}>
+        <span className="mx-event-card-icon" aria-hidden="true"><Calendar size={23} /></span>
+        <div className="mx-event-list-title">
+          <span className="mx-event-kind">{evt.eventType === 'hackathon' ? 'Hackathon' : 'General event'} · {evt.visibility === 'public' ? 'Public' : 'Private'}</span>
+          <h2>{evt.title}</h2>
+          {evt.description && <p className="line-clamp-2">{evt.description}</p>}
+        </div>
+        <Badge className="mx-event-card-status" variant={EVENT_STATUS_VARIANTS[evt.status]}>{EVENT_STATUS_LABELS[evt.status]}</Badge>
+        <div className="mx-event-card-footer">
+          <div className="mx-event-list-logistics">
+            <div><Clock aria-hidden="true" /><span><small>Starts</small><time dateTime={evt.startAt}>{formatEventDate(evt.startAt, evt.timezone)}</time></span></div>
+            <div>
+              {evt.locationType === 'in_person' ? <MapPin aria-hidden="true" /> : <Globe aria-hidden="true" />}
+              <span><small>Location</small>{evt.locationType === 'virtual' ? 'Online' : evt.location || 'Venue to be confirmed'}{evt.locationType === 'hybrid' && ' · Hybrid'}</span>
+            </div>
+          </div>
+          <span className="mx-event-card-action">View event <ArrowRight size={17} aria-hidden="true" /></span>
+        </div>
+      </Link>
+    </li>
+  );
+}
 
 export function EventsPage() {
   const { orgId } = useParams<{ orgId: string }>();
@@ -90,27 +128,10 @@ export function EventsPage() {
     setEvents((prev) => [newEvent, ...prev]);
   };
 
-  const formatEventDate = (isoString: string, timezone: string) => {
-    try {
-      const date = new Date(isoString);
-      return new Intl.DateTimeFormat('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone: timezone,
-        timeZoneName: 'short',
-      }).format(date);
-    } catch {
-      return new Date(isoString).toLocaleString();
-    }
-  };
-
   return (
     <div className="mx-events space-y-6">
-      <header className="mx-event-heading">
-        <div>
+      <header className="mx-event-heading module-hero">
+        <div className="module-hero-copy">
           <Breadcrumbs
             items={[
               { label: 'Workspace', href: '/app' },
@@ -220,27 +241,7 @@ export function EventsPage() {
         </Card>
       ) : (
         <ul className="mx-event-list" aria-label="Events">
-          {events.map(evt => (
-            <li key={evt.id}>
-              <Link className="mx-event-list-row" to={`/app/organisations/${effectiveOrgId}/events/${evt.id}`}>
-                <div className="mx-event-list-title">
-                  <span className="mx-event-kind">{evt.eventType === 'hackathon' ? 'Hackathon' : 'General event'} · {evt.visibility === 'public' ? 'Public' : 'Private'}</span>
-                  <h2>{evt.title}</h2>
-                  {evt.description && <p className="line-clamp-2">{evt.description}</p>}
-                </div>
-                <div className="mx-event-list-logistics">
-                  <span><Clock aria-hidden="true" />{formatEventDate(evt.startAt, evt.timezone)}</span>
-                  <span>
-                    {evt.locationType === 'in_person' ? <MapPin aria-hidden="true" /> : <Globe aria-hidden="true" />}
-                    {evt.locationType === 'virtual' ? 'Online' : evt.location || 'Venue to be confirmed'}
-                    {evt.locationType === 'hybrid' && ' · Hybrid'}
-                  </span>
-                </div>
-                <Badge variant={EVENT_STATUS_VARIANTS[evt.status]}>{EVENT_STATUS_LABELS[evt.status]}</Badge>
-                <ChevronRight aria-hidden="true" className="mx-event-row-arrow" />
-              </Link>
-            </li>
-          ))}
+          {events.map(evt => <EventListCard key={evt.id} evt={evt} orgId={effectiveOrgId} />)}
         </ul>
       )}
 

@@ -289,35 +289,32 @@ export function MeetingsPage({
   });
 
   return (
-    <div className="space-y-6">
-      <Breadcrumbs
-        items={[
-          { label: 'Workspace', href: '/app' },
-          { label: activeOrg?.name || 'Organisation', href: '/app' },
-          { label: 'Meetings' },
-        ]}
-      />
-
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-5">
-        <div>
+    <div className="meetings-page space-y-6">
+      <header className="module-hero">
+        <div className="module-hero-copy">
+          <Breadcrumbs
+            items={[
+              { label: 'Workspace', href: '/app' },
+              { label: activeOrg?.name || 'Organisation', href: '/app' },
+              { label: 'Meetings' },
+            ]}
+          />
           <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Meetings</h1>
           <p className="mt-1 text-sm text-slate-500">
             Find your next meeting or follow up on a decision.
           </p>
+          {canCreateMeeting && activeTab === 'meetings' && (
+            <Button
+              variant="primary"
+              className="mt-5 flex items-center gap-2"
+              onClick={() => setIsScheduleOpen(true)}
+            >
+              <Plus className="h-4 w-4" />
+              Schedule meeting
+            </Button>
+          )}
         </div>
-
-        {canCreateMeeting && activeTab === 'meetings' && (
-          <Button
-            variant="primary"
-            className="flex items-center gap-2 shrink-0"
-            onClick={() => setIsScheduleOpen(true)}
-          >
-            <Plus className="h-4 w-4" />
-            Schedule meeting
-          </Button>
-        )}
-      </div>
+      </header>
 
       {/* Top-Level Navigation Tabs */}
       <div role="group" aria-label="Meeting views" className="meeting-view-tabs flex flex-wrap border-b border-border gap-x-5 gap-y-2">
