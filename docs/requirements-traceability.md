@@ -10,6 +10,8 @@
 
 The full frontend test suite, type checking, lint (zero errors, 147 existing warnings), production build and diff check passed. No migration was added. The missing `docs/PRD.md` remains available through the archived Git revision noted below.
 
+Release `b4c6778` is on `main`; tag `before-public-events-3d-refresh` preserves `415136c`. Netlify returned the matching frontend build, both new WebP assets, the public events route and read-only API responses with HTTP 200. Authenticated production registration and submission remain unverified.
+
 ## Event capacity display, 3 December 2026
 
 | Requirement | Change | Verification |

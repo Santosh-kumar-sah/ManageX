@@ -9,6 +9,8 @@
 
 No server, database or migration work is part of this phase.
 
+Completed at `b4c6778` on `main`, with rollback tag `before-public-events-3d-refresh` at `415136c`. Frontend checks passed; the live host served the new build, images, `/events` and read-only API responses. The next phase is owner visual acceptance and an authorised signed-in registration/submission check.
+
 ## Event capacity count correction, 3 December 2026
 
 1. Align the event detail participant-summary type and state with the existing API field `activeCount`, as required by archived PRD EVT-005's active-registration capacity rule.

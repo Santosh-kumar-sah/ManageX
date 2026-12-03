@@ -8,6 +8,8 @@ Browser review used read-only public event data at desktop and 390-pixel phone w
 
 Local verification passed the full frontend test suite, type checking, linting (zero errors, 147 existing warnings), the production build and `git diff --check`. The new regression test checks the directory card's real event content and detail destination; the detail test checks that schedule and navigation remain present with the new hero.
 
+Commit `b4c6778` was pushed to `main`; `before-public-events-3d-refresh` points to the previous commit `415136c`. Netlify served the matching `index-DMWrp0M3.js` build, both new WebP images with `image/webp`, the public `/events` route and read-only health/events APIs with HTTP 200. The live authenticated registration and submission journeys were not exercised.
+
 ## Event capacity display fix, 3 December 2026
 
 The product owner reported a blank registered count, `NaN seats remaining` and a misleading full green capacity bar after refreshing an event. The participant API returns `summary.activeCount`, while the frontend expected `activeRegistrations`. The event detail page now uses the API field consistently for its count, progress, remaining seats, participant summary and full-capacity UI check. The backend registration limit remains the authoritative enforcement. No backend, API route, permission, database or migration changed.
