@@ -1,5 +1,14 @@
 # UI review and release
 
+## Public event pages visual refresh, 3 December 2026
+
+1. Add a compressed, decorative 3D hero to the public event detail header, with the event title, schedule, venue and registration controls readable above the background.
+2. Replace the flat public directory rows with responsive cards that show real type, host, dates, capacity and location, and retain each existing detail link and search/filter behaviour.
+3. Verify the pages with real public API reads at desktop and phone widths, test the event link and detail content, and run frontend tests, type checking, lint, build and diff checks.
+4. Publish directly to `main` under the owner's standing release direction, record a rollback tag, and verify the live assets and public routes. Authenticated journeys require an authorised account.
+
+No server, database or migration work is part of this phase.
+
 ## Event capacity count correction, 3 December 2026
 
 1. Align the event detail participant-summary type and state with the existing API field `activeCount`, as required by archived PRD EVT-005's active-registration capacity rule.

@@ -1,5 +1,15 @@
 # Visual UI traceability
 
+## Public event detail and directory visuals, 3 December 2026
+
+| Requirement | Implementation evidence | Remaining check |
+| --- | --- | --- |
+| Archived PRD UI-001/002 and EVT-003 | Decorative compressed WebP artwork, pale mint detail hero, readable event schedule/venue panels and date-led directory cards displaying actual event data; owner-requested exception to minimal decoration | Owner visual acceptance on the live site |
+| UI-007/008 | Reduced-motion animation override, decorative images excluded from assistive output, visible card focus state and responsive layouts inspected with no overflow at desktop and 390 pixels | Device and keyboard review on production |
+| UI-004/005/009 | Public API data, event routes, registration and submission actions unchanged; no backend, permission, tenant or database edits | Authenticated production journey with an authorised account |
+
+The full frontend test suite, type checking, lint (zero errors, 147 existing warnings), production build and diff check passed. No migration was added. The missing `docs/PRD.md` remains available through the archived Git revision noted below.
+
 ## Event capacity display, 3 December 2026
 
 | Requirement | Change | Verification |

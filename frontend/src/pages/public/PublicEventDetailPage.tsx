@@ -48,6 +48,7 @@ import { Dialog, ConfirmDialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { FormField } from '@/components/ui/FormField';
+import './publicEvents.css';
 
 export function PublicEventDetailPage({
   initialEvent = null,
@@ -749,7 +750,7 @@ export function PublicEventDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-10">
+    <div className="public-event-detail-page mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-10">
       {/* Top Back Navigation & Action Bar */}
       <div className="mb-6 flex items-center justify-between">
         <Link
@@ -770,7 +771,8 @@ export function PublicEventDetailPage({
         </button>
       </div>
 
-          <header className="mb-7 space-y-4 border-b border-border pb-6">
+          <header className="public-event-hero mb-7">
+            <div className="public-event-hero-content">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant={isHackathon ? 'brand' : 'neutral'}>
                 {isHackathon ? (
@@ -786,7 +788,7 @@ export function PublicEventDetailPage({
               <Badge variant={EVENT_STATUS_VARIANTS[event.status]}>{EVENT_STATUS_LABELS[event.status]}</Badge>
 
               {event.organisation && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 ml-auto">
+                <span className="public-event-hero-host inline-flex items-center gap-1.5 text-xs font-medium text-slate-600">
                   <Building2 className="h-3.5 w-3.5 text-slate-400" />
                   <span>Hosted by {event.organisation.name}</span>
                 </span>
@@ -798,8 +800,8 @@ export function PublicEventDetailPage({
             </h1>
 
             {/* Quick Meta Ribbon */}
-            <div className="grid max-w-3xl grid-cols-1 gap-4 pt-2 text-sm text-slate-600 sm:grid-cols-2">
-              <div className="flex items-start gap-2">
+            <div className="public-event-hero-meta">
+              <div className="public-event-hero-meta-item">
                 <Clock className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-slate-800">Event Schedule</div>
@@ -812,7 +814,7 @@ export function PublicEventDetailPage({
                 </div>
               </div>
 
-              <div className="flex items-start gap-2">
+              <div className="public-event-hero-meta-item">
                 {event.locationType === 'virtual' ? (
                   <Globe className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
                 ) : (
@@ -832,6 +834,8 @@ export function PublicEventDetailPage({
                 </div>
               </div>
             </div>
+            </div>
+            <img className="public-event-hero-art" src="/art/public-event-hero.webp" alt="" aria-hidden="true" decoding="async" />
           </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

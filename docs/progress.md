@@ -1,5 +1,13 @@
 # Sea-glass UI release
 
+## Public event detail and discovery refresh, 3 December 2026
+
+The public event detail header now uses a restrained 3D illustration, pale mint depth and inset schedule/venue panels. The public event directory uses raised, date-led cards with stronger type hierarchy, readable metadata and a dedicated 3D illustration. The content remains sourced from real events. Search, event-type filters, links, registration and submission controls were kept on their existing routes and APIs. The illustration floats gently unless the visitor requests reduced motion. The visual treatment follows the owner's requested 3D direction while retaining the archived PRD's readability and accessibility requirements.
+
+Browser review used read-only public event data at desktop and 390-pixel phone widths, including a long hackathon title; no horizontal overflow was observed. No backend, database, permission, API or migration was changed. The remaining check is production visual acceptance and authenticated registration/submission review with an authorised account.
+
+Local verification passed the full frontend test suite, type checking, linting (zero errors, 147 existing warnings), the production build and `git diff --check`. The new regression test checks the directory card's real event content and detail destination; the detail test checks that schedule and navigation remain present with the new hero.
+
 ## Event capacity display fix, 3 December 2026
 
 The product owner reported a blank registered count, `NaN seats remaining` and a misleading full green capacity bar after refreshing an event. The participant API returns `summary.activeCount`, while the frontend expected `activeRegistrations`. The event detail page now uses the API field consistently for its count, progress, remaining seats, participant summary and full-capacity UI check. The backend registration limit remains the authoritative enforcement. No backend, API route, permission, database or migration changed.

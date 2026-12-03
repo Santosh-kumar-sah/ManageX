@@ -121,6 +121,9 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     // Links to /events portal homepage
     expect(html).toContain('href="/events"');
     expect(html).toContain('All events');
+    expect(html).toContain('public-event-hero');
+    expect(html).toContain('/art/public-event-hero.webp');
+    expect(html).toContain('Event Schedule');
     expect(html.indexOf('aria-label="Event registration"')).toBeLessThan(html.indexOf('About this event'));
   });
 

@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Alert } from '@/components/ui/Alert';
 import { apiClient, ApiError } from '@/api/client';
 import type { EventItem } from '@/types/events';
+import './publicEvents.css';
 
 const eventTypes = [
   { value: 'all', label: 'All events' },
@@ -23,35 +24,38 @@ function eventTime(iso: string, timezone: string, options: Intl.DateTimeFormatOp
   }
 }
 
-function EventListing({ event }: { event: EventItem }) {
+export function EventListing({ event }: { event: EventItem }) {
   const host = typeof event.organisation === 'string' ? event.organisation : event.organisation?.name;
   const format = event.locationType === 'virtual' ? 'Online' : event.locationType === 'hybrid' ? 'Hybrid' : 'In person';
   const dateOptions: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
 
   return (
-    <li className="relative grid gap-x-6 gap-y-3 border-b border-border py-6 last:border-b-0 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto] sm:py-7">
-      <div className="hidden w-[4.5rem] self-start rounded-lg border border-brand-100 bg-brand-50 py-2 text-center text-brand-800 sm:block" aria-hidden="true">
+    <li className="public-event-card">
+      <div className="public-event-date" aria-hidden="true">
         <span className="block text-xs font-semibold">{eventTime(event.startAt, event.timezone, { month: 'short' })}</span>
         <span className="block text-3xl font-semibold tracking-tight">{eventTime(event.startAt, event.timezone, { day: 'numeric' })}</span>
       </div>
-      <div className="min-w-0">
-        <div className="mb-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-semibold text-brand-700">{event.eventType === 'hackathon' ? 'Hackathon' : 'General Event'}</span>
+      <div className="public-event-card-body">
+        <div className="public-event-card-tags">
+          <span className="public-event-type">{event.eventType === 'hackathon' ? 'Hackathon' : 'General event'}</span>
           <span className="inline-flex items-center gap-1 text-slate-600"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{format}</span>
         </div>
-        <h2 className="break-words text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-          <Link to={`/events/${event.id}`} className="rounded-sm hover:text-brand-700 after:absolute after:inset-0">{event.title}</Link>
+        <h2 className="public-event-card-title">
+          <Link to={`/events/${event.id}`} className="public-event-card-link">{event.title}</Link>
         </h2>
-        {host && <p className="mt-1 text-sm text-slate-600">Hosted by {host}</p>}
-        {event.description && <p className="mt-2 max-w-3xl line-clamp-2 text-sm leading-relaxed text-slate-600">{event.description}</p>}
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
-          <span>Starts <time dateTime={event.startAt}>{eventTime(event.startAt, event.timezone, dateOptions)}</time></span>
-          <span>Ends <time dateTime={event.endAt}>{eventTime(event.endAt, event.timezone, dateOptions)}</time></span>
+        {host && <p className="public-event-host">Hosted by {host}</p>}
+        {event.description && <p className="public-event-description line-clamp-2">{event.description}</p>}
+        <div className="public-event-card-meta">
+          <span><strong>Starts</strong> <time dateTime={event.startAt}>{eventTime(event.startAt, event.timezone, dateOptions)}</time></span>
+          <span><strong>Ends</strong> <time dateTime={event.endAt}>{eventTime(event.endAt, event.timezone, dateOptions)}</time></span>
           <span>{event.timezone || 'UTC'}</span>
-          {event.capacity != null && <span>Capacity: {event.capacity}</span>}
+          {event.capacity != null && <span>{event.capacity} places</span>}
         </div>
       </div>
-      <ArrowUpRight className="hidden h-5 w-5 self-center text-brand-700 sm:block" aria-hidden="true" />
+      <div className="public-event-card-visual" aria-hidden="true">
+        <img src="/art/public-event-card.webp" alt="" loading="lazy" decoding="async" />
+        <span>View event <ArrowUpRight className="h-4 w-4" /></span>
+      </div>
     </li>
   );
 }
@@ -95,7 +99,7 @@ export function EventsPortalHomePage() {
   const hasFilters = searchQuery.trim() !== '' || selectedType !== 'all';
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-16">
+    <div className="public-events-page mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-16">
       <header className="relative mb-7 grid items-center overflow-hidden rounded-xl border border-border bg-white sm:grid-cols-[1.4fr_1fr]">
         <div className="px-5 py-8 sm:px-9 sm:py-12"><h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">Events &amp; hackathons</h1>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600">Find a public event, check the dates and see how to take part.</p></div>
@@ -130,7 +134,7 @@ export function EventsPortalHomePage() {
           {[0, 1, 2].map((row) => <Skeleton key={row} className="h-20 w-full rounded-lg" />)}
         </div>
       ) : filteredEvents.length ? (
-        <ul aria-label="Public events" className="mt-2 bg-white px-4 sm:px-6">
+        <ul aria-label="Public events" className="public-event-grid mt-6">
           {filteredEvents.map((event) => <EventListing key={event.id} event={event} />)}
         </ul>
       ) : (

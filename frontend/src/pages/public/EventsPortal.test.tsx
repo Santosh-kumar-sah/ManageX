@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { EventPortalLayout } from '@/layouts/EventPortalLayout';
-import { EventsPortalHomePage } from './EventsPortalHomePage';
+import { EventListing, EventsPortalHomePage } from './EventsPortalHomePage';
 import { StudentDashboardPage } from './StudentDashboardPage';
 import * as AuthModule from '@/api/AuthContext';
 import * as ClientModule from '@/api/client';
@@ -109,6 +109,30 @@ describe('Event Portal & Student Experience Suite', () => {
   });
 
   describe('EventsPortalHomePage', () => {
+    it('keeps the whole event card linked to its public detail with real event details', () => {
+      const html = renderToStaticMarkup(
+        <MemoryRouter>
+          <ul>
+            <EventListing event={{
+              id: 'event-42', organisationId: 'org-1', title: 'Accessible design summit',
+              slug: 'accessible-design-summit', description: 'Join the design community.',
+              eventType: 'general_event', status: 'published', visibility: 'public',
+              startAt: '2026-12-04T09:00:00Z', endAt: '2026-12-04T17:00:00Z',
+              timezone: 'UTC', locationType: 'hybrid', capacity: 200,
+              organisation: { id: 'org-1', name: 'Kumar Enterprises', slug: 'kumar-enterprises' },
+              createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+            }} />
+          </ul>
+        </MemoryRouter>
+      );
+
+      expect(html).toContain('href="/events/event-42"');
+      expect(html).toContain('Accessible design summit');
+      expect(html).toContain('Hosted by Kumar Enterprises');
+      expect(html).toContain('200 places');
+      expect(html).toContain('Hybrid');
+    });
+
     it('4. Renders portal hero and search inputs', () => {
       const html = renderToStaticMarkup(
         <MemoryRouter initialEntries={['/events']}>
