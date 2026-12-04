@@ -1,5 +1,16 @@
 # Visual UI traceability
 
+## Optional Overview module new-tab links, 4 December 2026
+
+| Requirement | Implementation evidence | Remaining check |
+| --- | --- | --- |
+| UI-003/007/008 | Enabled Overview cards keep same-tab navigation and gain separate keyboard-accessible, labelled new-tab links for Events, Meetings and Projects | Owner review at desktop and mobile widths |
+| UI-004/005/009 | Both links use the same organisation-scoped route; disabled cards have no link; API, auth, tenant and data logic remain unchanged | Authenticated live navigation with an authorised account |
+
+No database migration or security rule changed.
+
+The focused Overview tests (8), full frontend suite (233 tests), type checking, linting (zero errors, 147 existing warnings), build and diff check passed locally.
+
 ## Public event detail and directory visuals, 3 December 2026
 
 | Requirement | Implementation evidence | Remaining check |

@@ -97,7 +97,7 @@ a.workspace-nav-item:hover { color: white; background: #2a493d; }
 .workspace-text-link { display: inline-flex; align-items: center; gap: .3rem; color: #0a6651; font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: .22em; }
 .workspace-text-link:hover { color: #064e3f; }
 .workspace-tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
-.workspace-tool-grid li { min-width: 0; }
+.workspace-tool-grid li { position: relative; min-width: 0; }
 .workspace-tool-card { display: flex; flex-direction: column; gap: .85rem; min-height: 18.5rem; height: 100%; padding: 1.15rem; border: 1px solid #d9e5dd; border-radius: .9rem; background: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 3px 5px rgba(22, 51, 36, .045), 0 13px 24px rgba(22, 51, 36, .06); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
 a.workspace-tool-card:hover { transform: translateY(-2px); border-color: #97bba8; box-shadow: 0 10px 26px rgba(23, 44, 33, .09); }
 a.workspace-tool-card:focus-visible { outline: 3px solid #14664f; outline-offset: 2px; }
@@ -111,6 +111,10 @@ a.workspace-tool-card:focus-visible { outline: 3px solid #14664f; outline-offset
 .workspace-tool-card-copy > span { color: #52675d; font-size: .83rem; line-height: 1.45; }
 .workspace-tool-card-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: .85rem; border-top: 1px solid #e7ede8; color: #0b684f; font-size: .78rem; font-weight: 700; }
 .workspace-tool-card.is-disabled .workspace-tool-card-bottom { color: #65776b; }
+.workspace-tool-card.has-new-tab .workspace-tool-card-bottom { justify-content: flex-start; gap: .35rem; padding-right: 5.5rem; }
+.workspace-tool-new-tab { position: absolute; right: 1.15rem; bottom: .85rem; display: inline-flex; align-items: center; gap: .2rem; min-height: 2.25rem; padding: 0 .35rem; border-radius: .35rem; color: #0b684f; font-size: .76rem; font-weight: 700; white-space: nowrap; }
+.workspace-tool-new-tab:hover { background: #e7f3ec; text-decoration: underline; }
+.workspace-tool-new-tab:focus-visible { outline: 3px solid #14664f; outline-offset: 2px; }
 .workspace-overview-aside { display: grid; gap: .9rem; }
 .workspace-summary-card, .workspace-shortcuts-card, .workspace-welcome, .workspace-empty-panel { border: 1px solid var(--work-line); border-radius: .9rem; background: white; box-shadow: 0 2px 8px rgba(23, 44, 33, .035); }
 .workspace-summary-card, .workspace-shortcuts-card { padding: 1.2rem; }

@@ -1,5 +1,13 @@
 # UI review and release
 
+## Optional module tab entry, 4 December 2026
+
+1. Add an explicit new-tab link to each enabled Overview module card while preserving the full card's same-tab destination.
+2. Keep unavailable cards unlinked and the sidebar and in-module navigation unchanged. Label the new action for assistive technology and use safe new-tab link attributes.
+3. Test all three destinations and disabled states; run frontend tests, type checking, lint, build and diff checks. Publish to the approved `main` workflow and verify the live bundle.
+
+The next phase after release is owner review of the action at desktop and mobile widths. No backend or migration work is required.
+
 ## Public event pages visual refresh, 3 December 2026
 
 1. Add a compressed, decorative 3D hero to the public event detail header, with the event title, schedule, venue and registration controls readable above the background.

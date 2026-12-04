@@ -107,6 +107,32 @@ describe('Stage 2 — Workspace Overview & Dashboard UX', () => {
     expect(html).toContain('src="/art/workspace-events.webp"');
     expect(html).toContain('src="/art/workspace-meetings.webp"');
     expect(html).toContain('src="/art/workspace-projects.webp"');
+    expect(html).toContain('aria-label="Open Events &amp; Hackathons in a new tab"');
+    expect(html).not.toContain('aria-label="Open Meetings in a new tab"');
+    expect(html).not.toContain('aria-label="Open Projects &amp; Tasks in a new tab"');
+  });
+
+  it('offers a separate new-tab link while each module card keeps its same-tab link', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <WorkspaceToolsContext.Provider value={{ orgId: 'org-test-123', tools: [
+          { slug: 'events', isEnabled: true, isPlatformAvailable: true },
+          { slug: 'meetings', isEnabled: true, isPlatformAvailable: true },
+          { slug: 'projects', isEnabled: true, isPlatformAvailable: true },
+        ] }}>
+          <WorkspaceOverviewPage />
+        </WorkspaceToolsContext.Provider>
+      </MemoryRouter>
+    );
+    const links = [...html.matchAll(/<a\b[^>]*>/g)].map(match => match[0]);
+
+    for (const slug of ['events', 'meetings', 'projects']) {
+      const destination = `/app/organisations/org-test-123/${slug}`;
+      const moduleLinks = links.filter(link => link.includes(`href="${destination}"`));
+      expect(moduleLinks).toHaveLength(2);
+      expect(moduleLinks.some(link => link.includes('class="workspace-tool-card has-new-tab"') && !link.includes('target="_blank"'))).toBe(true);
+      expect(moduleLinks.some(link => link.includes('target="_blank"') && link.includes('rel="noopener noreferrer"') && link.includes('in a new tab'))).toBe(true);
+    }
   });
 
   it('shows loading while real tools are unknown, including after switching organisations', () => {

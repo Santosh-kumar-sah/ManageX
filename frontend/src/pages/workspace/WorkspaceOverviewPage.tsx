@@ -97,8 +97,15 @@ export function WorkspaceOverviewPage() {
                   <span className="workspace-tool-card-copy"><strong>{name}</strong><span>{description}</span></span>
                   <span className="workspace-tool-card-bottom">{enabled ? 'Open workspace' : 'Currently off'}{enabled && <ArrowRight size={17} aria-hidden="true" />}</span>
                 </>;
+                const destination = orgHref + '/' + slug;
                 return <li key={slug}>{enabled
-                  ? <Link className="workspace-tool-card" to={orgHref + '/' + slug}>{content}</Link>
+                  ? <>
+                      <Link className="workspace-tool-card has-new-tab" to={destination}>{content}</Link>
+                      <Link className="workspace-tool-new-tab" to={destination} target="_blank" rel="noopener noreferrer"
+                        aria-label={`Open ${name} in a new tab`}>
+                        New tab <ArrowUpRight size={15} aria-hidden="true" />
+                      </Link>
+                    </>
                   : <div className="workspace-tool-card is-disabled" aria-disabled="true">{content}</div>}
                 </li>;
               })}

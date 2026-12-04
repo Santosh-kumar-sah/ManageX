@@ -1,5 +1,11 @@
 # Sea-glass UI release
 
+## Optional new-tab module entry, 4 December 2026
+
+The product owner approved an optional new-tab action for the three workspace Overview tool cards. Each enabled Events, Meetings and Projects card retains its normal same-tab link and adds a separate, labelled new-tab link to the same organisation-scoped route. Disabled tools still have no navigation. The sidebar and all module-internal navigation remain unchanged. No backend, API, permission, database or migration was changed.
+
+Local verification passed the focused Overview tests (8), the full frontend suite (233 tests), type checking, linting (zero errors, 147 existing warnings), production build and `git diff --check`. The new regression test checks all three same-tab and new-tab links and their safe link attributes; the existing disabled-tool test checks that unavailable tools remain unlinked. Authenticated live navigation still requires an authorised account.
+
 ## Public event detail and discovery refresh, 3 December 2026
 
 The public event detail header now uses a restrained 3D illustration, pale mint depth and inset schedule/venue panels. The public event directory uses raised, date-led cards with stronger type hierarchy, readable metadata and a dedicated 3D illustration. The content remains sourced from real events. Search, event-type filters, links, registration and submission controls were kept on their existing routes and APIs. The illustration floats gently unless the visitor requests reduced motion. The visual treatment follows the owner's requested 3D direction while retaining the archived PRD's readability and accessibility requirements.
