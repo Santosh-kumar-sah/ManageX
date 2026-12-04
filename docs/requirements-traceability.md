@@ -11,6 +11,8 @@ No database migration or security rule changed.
 
 The focused Overview tests (8), full frontend suite (233 tests), type checking, linting (zero errors, 147 existing warnings), build and diff check passed locally.
 
+Commit `5bb3438` is live on `main`; rollback tag `before-optional-module-tabs` preserves `3b0d5be`. Netlify served the matching build and the `/app` entry route; authenticated navigation remains to be reviewed with an authorised account.
+
 ## Public event detail and directory visuals, 3 December 2026
 
 | Requirement | Implementation evidence | Remaining check |

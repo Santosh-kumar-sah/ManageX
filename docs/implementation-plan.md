@@ -8,6 +8,8 @@
 
 The next phase after release is owner review of the action at desktop and mobile widths. No backend or migration work is required.
 
+Released to `main` at `5bb3438`, with rollback tag `before-optional-module-tabs` (`3b0d5be`). Netlify served the matching frontend bundle; owner review of the signed-in Overview card action remains outstanding.
+
 ## Public event pages visual refresh, 3 December 2026
 
 1. Add a compressed, decorative 3D hero to the public event detail header, with the event title, schedule, venue and registration controls readable above the background.

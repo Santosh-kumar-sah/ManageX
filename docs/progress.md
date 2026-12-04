@@ -6,6 +6,8 @@ The product owner approved an optional new-tab action for the three workspace Ov
 
 Local verification passed the focused Overview tests (8), the full frontend suite (233 tests), type checking, linting (zero errors, 147 existing warnings), production build and `git diff --check`. The new regression test checks all three same-tab and new-tab links and their safe link attributes; the existing disabled-tool test checks that unavailable tools remain unlinked. Authenticated live navigation still requires an authorised account.
 
+Commit `5bb3438` was pushed to `main`, and rollback tag `before-optional-module-tabs` points to `3b0d5be`. Netlify served the matching `index-uKoqjGrP.js` build and `/app` entry route with HTTP 200; read-only API health also returned 200. No production session was used, so the signed-in click flow remains for owner review.
+
 ## Public event detail and discovery refresh, 3 December 2026
 
 The public event detail header now uses a restrained 3D illustration, pale mint depth and inset schedule/venue panels. The public event directory uses raised, date-led cards with stronger type hierarchy, readable metadata and a dedicated 3D illustration. The content remains sourced from real events. Search, event-type filters, links, registration and submission controls were kept on their existing routes and APIs. The illustration floats gently unless the visitor requests reduced motion. The visual treatment follows the owner's requested 3D direction while retaining the archived PRD's readability and accessibility requirements.
