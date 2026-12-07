@@ -155,6 +155,7 @@ describe('Phase 6A — Events Core, Lifecycle & Visibility Suite', () => {
         virtualUrl: 'https://meet.managex.local/nexus-hackathon',
         registrationClosesAt: regClose,
         capacity: 100,
+        teamSizeMax: 4,
         description: 'Annual global hackathon for modular cloud engineering.',
       });
 
@@ -164,9 +165,37 @@ describe('Phase 6A — Events Core, Lifecycle & Visibility Suite', () => {
     assert.equal(res.body.data.event.status, 'draft');
     assert.equal(res.body.data.event.timezone, 'America/New_York');
     assert.equal(res.body.data.event.capacity, 100);
+    assert.equal(res.body.data.event.teamSizeMax, 4);
     assert.equal(res.body.data.event.slug, 'nexus-hackathon-2026');
 
     testState.createdEventId = res.body.data.event.id;
+  });
+
+  it('EVT-006: organiser can change a hackathon team limit, and invalid limits are rejected', async () => {
+    const eventId = testState.createdEventId;
+    const updateRes = await request(app)
+      .patch(`/api/v1/organisations/${orgAId}/events/${eventId}`)
+      .set('Cookie', [ownerCookie, csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
+      .send({ teamSizeMax: 3 });
+    assert.equal(updateRes.status, 200);
+    assert.equal(updateRes.body.data.event.teamSizeMax, 3);
+
+    for (const teamSizeMax of [0, 101, 1.5]) {
+      const invalidRes = await request(app)
+        .patch(`/api/v1/organisations/${orgAId}/events/${eventId}`)
+        .set('Cookie', [ownerCookie, csrfCookie])
+        .set('X-CSRF-Token', csrfToken)
+        .send({ teamSizeMax });
+      assert.equal(invalidRes.status, 422);
+    }
+
+    const unauthorizedRes = await request(app)
+      .patch(`/api/v1/organisations/${orgAId}/events/${eventId}`)
+      .set('Cookie', [memberCookie, csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
+      .send({ teamSizeMax: 5 });
+    assert.equal(unauthorizedRes.status, 403);
   });
 
   it('2. EVT-001: Create event with invalid IANA timezone is rejected with 422 ValidationError', async () => {

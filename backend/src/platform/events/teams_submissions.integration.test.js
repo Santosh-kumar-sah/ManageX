@@ -291,6 +291,17 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
     assert.equal(res.body.error.code, 'TEAM_MAX_SIZE_REACHED');
   });
 
+  it('EVT-006: organiser cannot reduce the limit below the size of an existing team', async () => {
+    const res = await request(app)
+      .patch(`/api/v1/organisations/${orgId}/events/${hackathonEventId}`)
+      .set('Cookie', [ownerCookie, csrfCookie])
+      .set('X-CSRF-Token', csrfToken)
+      .send({ teamSizeMax: 1 });
+
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.message, 'Maximum team size cannot be smaller than an existing team.');
+  });
+
   // ---------------------------------------------------------------------------
   // 3. EVT-007: URL-Based Submissions
   // ---------------------------------------------------------------------------

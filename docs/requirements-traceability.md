@@ -1,5 +1,17 @@
 # Visual UI traceability
 
+## Hackathon team limit, 7 December 2026
+
+| Requirement | Implementation evidence | Remaining check |
+| --- | --- | --- |
+| EVT-006 | Organiser forms accept a per-hackathon maximum from 1 to 100; API persists it to the existing event column; joins use that stored value | Focused integration and live organiser review |
+| EVT-006, UI-009 | Existing teams cannot be left larger than a reduced limit; participant team counts and rules show the event value; row locks coordinate joins with limit edits | Concurrent test and signed-in participant review |
+| API-002, UI-004/005 | Zod validates the field, service validates context and existing team sizes, and existing `event.edit` permission and tenant transaction remain | Backend integration results |
+
+The original API and database defaulted omitted maxima to 10, conflicting with the PRD expectation that a hackathon organiser chooses the team range. The new organiser UI requires a choice, while the API keeps its omission default for compatibility with existing clients. No migration or new permission is required.
+
+Local verification: 34 event/team integration tests and 236 frontend tests passed; the 19 team tests also passed after the final lock-order adjustment. Frontend type check, lint (0 errors, 147 warnings), build and diff check passed. Repository-wide backend lint remains blocked by 470 existing quote/no-unused-variable errors. The live authenticated create/edit/team flow remains outstanding.
+
 ## Participant event dashboard, 7 December 2026
 
 | Requirement | Implementation evidence | Remaining check |

@@ -131,6 +131,7 @@ const createEventSchema = z.object({
   registrationOpensAt: z.string().datetime().optional().nullable(),
   registrationClosesAt: z.string().datetime().optional().nullable(),
   capacity: z.number().int().positive('Capacity must be a positive integer').optional().nullable(),
+  teamSizeMax: z.number().int().min(1).max(100).optional(),
   participantInstructions: z.string().trim().optional(),
 });
 

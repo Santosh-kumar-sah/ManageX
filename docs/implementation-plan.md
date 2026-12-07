@@ -1,5 +1,14 @@
 # UI review and release
 
+## Organiser-controlled hackathon team limit, 7 December 2026
+
+1. Add a required maximum-members field to organiser hackathon creation and a saved-value field to editing. Keep general-event forms free of team settings.
+2. Validate and persist the maximum through the existing events API, retain the legacy 10-member default for callers that omit the new field, and reject reductions that would leave an existing team over the limit.
+3. Verify configured-limit display and backend team enforcement with focused frontend tests, event/team integration tests, type checking, lint, build and diff checks.
+4. If release is authorised, publish frontend and backend changes together, preserve a rollback reference, and verify the live API and UI. Authenticated organiser and participant actions require an authorised live account.
+
+No database migration is needed. The existing `events.team_size_max` column and constraint remain the source of truth.
+
 ## Participant event dashboard, 7 December 2026
 
 1. Keep the existing public event route, registration panel and action handlers while moving the long participant content stack into event details, team, submission, schedule and results sections shown only when relevant.

@@ -673,11 +673,10 @@ export async function acceptTeamInvitation(
       );
     }
 
-    // 5. Check team size limit (serialize concurrent joins under row lock)
-    await client.query(`SELECT id FROM event_teams WHERE id = $1 FOR UPDATE`, [invitation.team_id]);
-
-    const eventRes = await client.query(`SELECT team_size_max FROM events WHERE id = $1`, [eventId]);
+    // 5. Read the limit before locking the team so joins and limit edits use a consistent lock order.
+    const eventRes = await client.query('SELECT team_size_max FROM events WHERE id = $1 FOR SHARE', [eventId]);
     const teamSizeMax = eventRes.rows[0]?.team_size_max || 10;
+    await client.query(`SELECT id FROM event_teams WHERE id = $1 FOR UPDATE`, [invitation.team_id]);
 
     const countRes = await client.query(
       `SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1`,
@@ -1019,7 +1018,7 @@ export async function joinEventTeam(
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // 1. Verify Event exists and is of type 'hackathon'
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR SHARE',
       [eventId, organisationId]
     );
 

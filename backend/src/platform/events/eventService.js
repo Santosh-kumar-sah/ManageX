@@ -125,6 +125,7 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
     registrationOpensAt,
     registrationClosesAt,
     capacity,
+    teamSizeMax,
     participantInstructions,
   } = data;
 
@@ -178,6 +179,10 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
     }
   }
 
+  if (teamSizeMax !== undefined && (eventType !== 'hackathon' || !Number.isInteger(teamSizeMax) || teamSizeMax < 1 || teamSizeMax > 100)) {
+    throw new ValidationError('Maximum team size must be between 1 and 100 for a hackathon.');
+  }
+
   const baseSlug = (customSlug || generateSlug(title)) || 'event';
 
   return withTenantTransaction({ organisationId: orgId, userId: actorId }, async (client) => {
@@ -212,9 +217,10 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
         registration_closes_at,
         capacity,
         participant_instructions,
+        team_size_max,
         created_by_id
       )
-      VALUES ($1, $2, $3, $4, $5, 'draft', $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+      VALUES ($1, $2, $3, $4, $5, 'draft', $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
       RETURNING *
     `;
 
@@ -235,6 +241,7 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
       regCloseDate ? regCloseDate.toISOString() : null,
       capacity ? Number(capacity) : null,
       participantInstructions ? participantInstructions.trim() : null,
+      teamSizeMax ?? 10,
       actorId,
     ]);
 
@@ -409,6 +416,8 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
       nextCapacity = updateData.capacity !== null ? Number(updateData.capacity) : null;
     }
 
+    const nextTeamSizeMax = updateData.teamSizeMax ?? current.team_size_max;
+
     // Validation
     if (nextTitle.length < 2) {
       throw new ValidationError('Event title must be at least 2 characters long.');
@@ -439,6 +448,27 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
       throw new ValidationError('Capacity must be a positive integer.');
     }
 
+    if (updateData.teamSizeMax !== undefined && nextType !== 'hackathon') {
+      throw new ValidationError('Maximum team size applies only to hackathons.');
+    }
+    if (!Number.isInteger(nextTeamSizeMax) || nextTeamSizeMax < current.team_size_min || nextTeamSizeMax > 100) {
+      throw new ValidationError(`Maximum team size must be between ${current.team_size_min} and 100.`);
+    }
+    if (updateData.teamSizeMax !== undefined && nextTeamSizeMax < current.team_size_max) {
+      const largestTeamRes = await client.query(
+        `SELECT COALESCE(MAX(member_count), 0)::int AS count FROM (
+          SELECT COUNT(*)::int AS member_count
+          FROM event_team_members
+          WHERE organisation_id = $1 AND event_id = $2
+          GROUP BY team_id
+        ) teams`,
+        [orgId, eventId]
+      );
+      if (largestTeamRes.rows[0].count > nextTeamSizeMax) {
+        throw new ConflictError('Maximum team size cannot be smaller than an existing team.');
+      }
+    }
+
     const updateSql = `
       UPDATE events
       SET
@@ -456,8 +486,9 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
         registration_closes_at = $12,
         capacity = $13,
         participant_instructions = $14,
+        team_size_max = $15,
         updated_at = NOW()
-      WHERE id = $15 AND organisation_id = $16
+      WHERE id = $16 AND organisation_id = $17
       RETURNING *
     `;
 
@@ -476,6 +507,7 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
       nextRegClose ? nextRegClose.toISOString() : null,
       nextCapacity,
       nextInstructions,
+      nextTeamSizeMax,
       eventId,
       orgId,
     ]);

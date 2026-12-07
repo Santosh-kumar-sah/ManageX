@@ -1125,7 +1125,7 @@ export function PublicEventDetailPage({
                     </span>{' '}
                     to{' '}
                     <span className="font-semibold text-slate-900">
-                      {event.teamSizeMax || 4} members
+                      {event.teamSizeMax ?? 10} members
                     </span>.
                   </div>
                 </div>
@@ -1163,7 +1163,7 @@ export function PublicEventDetailPage({
                     <span>Hackathon Teams</span>
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Form teams of {event.teamSizeMin || 1} to {event.teamSizeMax || 4} members.
+                    Form teams of {event.teamSizeMin || 1} to {event.teamSizeMax ?? 10} members.
                   </p>
                 </div>
               </div>
@@ -1195,7 +1195,7 @@ export function PublicEventDetailPage({
                           </Badge>
                         )}
                         <Badge variant="neutral" className="text-xs">
-                          {myTeam.members?.length || myTeam.memberCount} / {event.teamSizeMax || 4} Members
+                          {myTeam.members?.length || myTeam.memberCount} / {event.teamSizeMax ?? 10} Members
                         </Badge>
                       </div>
                       {myTeam.description && (
@@ -1204,7 +1204,7 @@ export function PublicEventDetailPage({
                     </div>
                     <div className="flex items-center gap-2">
                       {(myTeam.createdById === user?.id || myTeam.members?.some(m => m.userId === user?.id && m.isOwner)) &&
-                        (myTeam.members?.length || myTeam.memberCount) < (event.teamSizeMax || 4) && (
+                        (myTeam.members?.length || myTeam.memberCount) < (event.teamSizeMax ?? 10) && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -1432,7 +1432,7 @@ export function PublicEventDetailPage({
                     ) : (
                       <div className="space-y-2">
                         {teams.map((t) => {
-                          const isFull = t.memberCount >= (event.teamSizeMax || 4);
+                          const isFull = t.memberCount >= (event.teamSizeMax ?? 10);
                           const isJoiningThis = joiningTeamId === t.id;
                           return (
                             <div
@@ -1446,7 +1446,7 @@ export function PublicEventDetailPage({
                                     variant={isFull ? 'neutral' : 'success'}
                                     className="text-[10px]"
                                   >
-                                    {t.memberCount} / {event.teamSizeMax || 4} Members
+                                    {t.memberCount} / {event.teamSizeMax ?? 10} Members
                                   </Badge>
                                   {isFull && (
                                     <Badge variant="warning" className="text-[10px]">

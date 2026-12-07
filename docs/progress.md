@@ -1,5 +1,13 @@
 # Sea-glass UI release
 
+## Organiser-controlled hackathon team limit, 7 December 2026
+
+The event create and edit forms now expose a maximum team size for hackathons. New organiser-created hackathons require a chosen value from 1 to 100; existing hackathons display their saved value so organisers can adjust it. The API persists the field, validates the range, and rejects a reduction below the size of any current team. Participant and organiser team views already read the event value; the participant fallback was aligned with the database's legacy default. Existing team joins continue to enforce the saved value, with row locking added so a concurrent join cannot race a limit reduction.
+
+The archived PRD's EVT-006 requires an event-level team range. The old create/edit API and forms never accepted the maximum, leaving the database default of 10 in place. For compatibility with existing API clients and events, omitted limits still use that legacy default; the new organiser create form requires an explicit choice. The minimum remains the PRD default of 1 and is not changed in this phase. No migration is needed because the event column, database constraint, and team enforcement already exist. New integration coverage checks custom values, invalid values, permissions, and existing-team protection.
+
+Local checks passed 34 event/team backend integration tests, 236 frontend tests, frontend type checking, frontend linting (0 errors, 147 existing warnings), the frontend production build, backend syntax and `git diff --check`. After the lock-order adjustment, all 19 team integration tests passed again, including concurrent invitation acceptance. Backend repository-wide lint still fails with 470 pre-existing quote/no-unused-variable errors; no new lint issue was introduced by this change. The invitation and direct-join paths lock the event before the team, avoiding a lock-order cycle when a limit edit overlaps a join.
+
 ## Participant event dashboard refresh, 7 December 2026
 
 The participant-facing event detail page now groups event details, hackathon team tools, submission, evaluation schedule and published results behind a labelled section selector. A prominent next-step panel reflects the participant's actual registration, team, submission and results state. The existing registration panel remains available; on narrow screens, registered participants reach their chosen section before the registration summary. Duplicate team and submission buttons were removed while their remaining actions and dialogs stay intact. An unpublished evaluation schedule now shows an honest empty state.

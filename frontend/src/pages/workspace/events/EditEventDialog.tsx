@@ -69,6 +69,7 @@ export function EditEventDialog({
   const [capacity, setCapacity] = useState<string>(
     event.capacity !== null && event.capacity !== undefined ? String(event.capacity) : ''
   );
+  const [teamSizeMax, setTeamSizeMax] = useState(event.eventType === 'hackathon' ? String(event.teamSizeMax ?? 10) : '');
   const [participantInstructions, setParticipantInstructions] = useState(
     event.participantInstructions || ''
   );
@@ -133,6 +134,14 @@ export function EditEventDialog({
       }
     }
 
+    if (eventType === 'hackathon') {
+      const limit = Number(teamSizeMax);
+      if (!Number.isInteger(limit) || limit < (event.teamSizeMin ?? 1) || limit > 100) {
+        setErrorMsg(`Choose a maximum team size between ${event.teamSizeMin ?? 1} and 100.`);
+        return;
+      }
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -151,6 +160,7 @@ export function EditEventDialog({
         registrationOpensAt: regOpenDate ? regOpenDate.toISOString() : null,
         registrationClosesAt: regCloseDate ? regCloseDate.toISOString() : null,
         capacity: capacity ? parseInt(capacity, 10) : null,
+        teamSizeMax: eventType === 'hackathon' ? Number(teamSizeMax) : undefined,
         participantInstructions: participantInstructions.trim()
           ? participantInstructions.trim()
           : null,
@@ -230,6 +240,27 @@ export function EditEventDialog({
             </select>
           </div>
         </div>
+
+        {eventType === 'hackathon' && (
+          <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-4">
+            <label htmlFor="edit-team-size-max" className="block text-sm font-medium text-slate-700 mb-1">
+              Maximum members per team <span className="text-rose-500">*</span>
+            </label>
+            <Input
+              id="edit-team-size-max"
+              type="number"
+              min={event.teamSizeMin ?? 1}
+              max="100"
+              step="1"
+              value={teamSizeMax}
+              onChange={(e) => setTeamSizeMax(e.target.value)}
+              placeholder="e.g. 4"
+              required
+              disabled={isSubmitting}
+            />
+            <p className="mt-1 text-xs text-slate-600">Existing teams must fit within the new limit.</p>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
