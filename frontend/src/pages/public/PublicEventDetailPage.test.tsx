@@ -353,6 +353,11 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     );
 
     expect(html).toContain('Hackathon Teams');
+    expect(html).toContain('Your event dashboard');
+    expect(html).toContain('aria-label="Event sections"');
+    expect(html).toContain('id="event-section-tab-team"');
+    expect(html).toContain('id="event-section-tab-submission"');
+    expect(html).not.toContain('id="event-section-tab-schedule"');
     expect(html).toContain('You are not in a team yet');
     expect(html).toContain('Create Team');
     expect(html).toContain('Cyber Innovators');
@@ -644,6 +649,8 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     );
 
     expect(html).toContain('Project Submission');
+    expect(html).toContain('id="event-section-tab-submission"');
+    expect(html).toContain('>Saved</small>');
     expect(html).toContain('Autonomous Defense Agent v1');
     expect(html).toContain('AI-based container isolation engine');
     expect(html).toContain('https://github.com/managex/defense-agent');
@@ -824,6 +831,38 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     );
 
     expect(html).toContain('participant-evaluation-section');
+    expect(html).toContain('id="event-section-tab-schedule"');
     expect(html).toContain('Evaluation Schedule');
+  });
+
+  it('shows registered general-event submissions without hackathon-only sections', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: { id: 'u-1', email: 'member@example.com', fullName: 'Demo Member', isPlatformAdmin: false, status: 'active' },
+      isLoading: false, isAuthenticated: true, refreshUser: vi.fn(), logout: vi.fn(),
+    });
+    const event = {
+      id: 'evt-general', organisationId: 'org-1', title: 'Design conference', slug: 'design-conference',
+      eventType: 'general_event' as const, status: 'published' as const, visibility: 'public' as const,
+      startAt: '2026-11-01T09:00:00Z', endAt: '2026-11-01T17:00:00Z', timezone: 'UTC',
+      locationType: 'virtual' as const, createdAt: '2026-10-01T00:00:00Z', updatedAt: '2026-10-01T00:00:00Z',
+    };
+    const registration = {
+      id: 'reg-1', organisationId: 'org-1', eventId: 'evt-general', userId: 'u-1',
+      status: 'registered' as const, registeredAt: '2026-10-15T10:00:00Z',
+      createdAt: '2026-10-15T10:00:00Z', updatedAt: '2026-10-15T10:00:00Z',
+    };
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/events/evt-general']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<PublicEventDetailPage initialEvent={event} initialRegistration={registration} />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(html).toContain('id="event-section-tab-about"');
+    expect(html).toContain('id="event-section-tab-submission"');
+    expect(html).not.toContain('id="event-section-tab-team"');
+    expect(html).not.toContain('id="event-section-tab-schedule"');
+    expect(html).toContain('Project Submission');
   });
 });

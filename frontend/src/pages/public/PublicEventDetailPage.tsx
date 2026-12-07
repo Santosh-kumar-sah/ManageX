@@ -28,6 +28,7 @@ import {
   Mail,
   Key,
   Presentation,
+  ArrowRight,
 } from 'lucide-react';
 import { apiClient, ApiError } from '@/api/client';
 import { useAuth } from '@/api/AuthContext';
@@ -49,6 +50,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { FormField } from '@/components/ui/FormField';
 import './publicEvents.css';
+
+type EventSection = 'about' | 'team' | 'submission' | 'schedule' | 'results';
 
 export function PublicEventDetailPage({
   initialEvent = null,
@@ -130,6 +133,7 @@ export function PublicEventDetailPage({
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [activeSection, setActiveSection] = useState<EventSection>('about');
 
   // 1. Fetch public event details
   const fetchEventDetails = useCallback(async () => {
@@ -749,6 +753,33 @@ export function PublicEventDetailPage({
     );
   }
 
+  const canSubmitNow = ['published', 'in_progress'].includes(event.status)
+    && (!event.submissionOpensAt || now >= new Date(event.submissionOpensAt))
+    && (!event.submissionClosesAt || now <= new Date(event.submissionClosesAt));
+  const sections = [
+    { id: 'about' as const, label: 'Event details', detail: 'What to expect', icon: Calendar },
+    ...(isHackathon ? [{ id: 'team' as const, label: 'Your team', detail: myTeam ? 'Team ready' : isRegistered ? 'Next step' : 'Join first', icon: Users }] : []),
+    ...(isRegistered ? [{ id: 'submission' as const, label: 'Submission', detail: mySubmission ? 'Saved' : canSubmitNow ? 'To do' : 'Unavailable', icon: FileText }] : []),
+    ...(isHackathon && isRegistered && myTeam
+      ? [{ id: 'schedule' as const, label: 'Schedule', detail: eventRounds.length ? 'Your sessions' : 'Awaiting rounds', icon: Presentation }]
+      : []),
+    ...(event.resultsPublishedAt ? [{ id: 'results' as const, label: 'Results', detail: 'Published', icon: Trophy }] : []),
+  ];
+  const selectedSection = sections.some((section) => section.id === activeSection) ? activeSection : 'about';
+  const nextStep = event.resultsPublishedAt
+    ? { title: 'Results are available', detail: 'See the results published by the organiser.', section: 'results' as EventSection }
+    : !isRegistered
+      ? isEventOpenForRegistration
+        ? { title: 'Ready to take part?', detail: 'Register for this event to unlock your participant tools.', section: null }
+        : { title: 'Explore the event', detail: 'Check the schedule and event details while registration is unavailable.', section: null }
+    : isHackathon && !myTeam
+      ? { title: 'Find your team', detail: 'Create a team, join an open team, or use an invitation code.', section: 'team' as EventSection }
+      : !mySubmission && canSubmitNow
+        ? { title: 'Prepare your submission', detail: 'Add your project details and links when you are ready.', section: 'submission' as EventSection }
+        : mySubmission
+          ? { title: 'Submission saved', detail: 'Your project is on file. Check your schedule and event updates here.', section: 'submission' as EventSection }
+          : { title: 'Registration confirmed', detail: 'Check the event details and return when submissions are available.', section: null };
+
   return (
     <div className="public-event-detail-page mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-10">
       {/* Top Back Navigation & Action Bar */}
@@ -838,9 +869,43 @@ export function PublicEventDetailPage({
             <img className="public-event-hero-art" src="/art/public-event-hero.webp" alt="" aria-hidden="true" decoding="async" />
           </header>
 
+      <section className="participant-hub" aria-labelledby="participant-hub-title">
+        <div className="participant-hub-heading">
+          <div>
+            <p className="participant-hub-eyebrow">YOUR EVENT SPACE</p>
+            <h2 id="participant-hub-title">Your event dashboard</h2>
+            <p>{isHackathon
+              ? 'Move between event details, your team, submission and evaluation schedule.'
+              : 'Find the event details and manage your registration and submission.'}</p>
+          </div>
+          <div className="participant-hub-next">
+            <span>{event.resultsPublishedAt || (isRegistered && mySubmission) ? 'Your progress' : isRegistered ? 'Your next step' : 'Get started'}</span>
+            <strong>{nextStep.title}</strong>
+            <p>{nextStep.detail}</p>
+            {nextStep.section && <button type="button" onClick={() => { if (nextStep.section) setActiveSection(nextStep.section); }}>
+              Open {nextStep.section === 'team' ? 'team' : nextStep.section === 'results' ? 'results' : 'submission'} <ArrowRight size={16} aria-hidden="true" />
+            </button>}
+            {!isRegistered && isEventOpenForRegistration && <button type="button" onClick={() => document.getElementById('event-registration')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
+              View registration <ArrowRight size={16} aria-hidden="true" />
+            </button>}
+          </div>
+        </div>
+        <nav className="participant-section-nav" aria-label="Event sections">
+          {sections.map(({ id, label, detail, icon: Icon }, index) => (
+            <button key={id} id={`event-section-tab-${id}`} type="button" aria-pressed={selectedSection === id}
+              aria-controls={`event-section-panel-${id}`} onClick={() => setActiveSection(id)}>
+              <span className="participant-section-index" aria-hidden="true">0{index + 1}</span>
+              <Icon size={20} aria-hidden="true" />
+              <strong>{label}</strong>
+              <small>{detail}</small>
+            </button>
+          ))}
+        </nav>
+      </section>
+
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <aside aria-label="Event registration" className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1">
-          <Card className="border-t-2 border-t-brand-700 p-5">
+        <aside id="event-registration" aria-label="Event registration" className={`min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 ${isRegistered ? 'order-2' : 'order-1'} lg:order-none`}>
+          <Card className="participant-registration-card border-t-2 border-t-brand-700 p-5">
             <CardHeader className="p-0 pb-4 border-b border-border">
               <CardTitle className="text-lg font-bold text-slate-900 flex items-center justify-between">
                 <span>Registration</span>
@@ -1016,7 +1081,8 @@ export function PublicEventDetailPage({
             </CardContent>
           </Card>
         </aside>
-        <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1">
+        <div className={`min-w-0 lg:col-start-1 lg:row-start-1 ${isRegistered ? 'order-1' : 'order-2'} lg:order-none`}>
+          <div id="event-section-panel-about" role="region" aria-labelledby="event-section-tab-about" hidden={selectedSection !== 'about'} className="participant-section-panel space-y-5">
           {/* About / Description */}
           <Card className="p-6 space-y-4">
             <h2 className="text-lg font-bold text-slate-900 border-b border-border pb-3">
@@ -1084,8 +1150,10 @@ export function PublicEventDetailPage({
               </div>
             </Card>
           )}
+          </div>
 
           {/* Hackathon Teams (Phase 6C-1) */}
+          <div id="event-section-panel-team" role="region" aria-labelledby="event-section-tab-team" hidden={selectedSection !== 'team'} className="participant-section-panel space-y-5">
           {isHackathon && (
             <Card className="p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
@@ -1098,20 +1166,6 @@ export function PublicEventDetailPage({
                     Form teams of {event.teamSizeMin || 1} to {event.teamSizeMax || 4} members.
                   </p>
                 </div>
-                {isRegistered && !myTeam && isEventOpenForRegistration && (
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    className="text-xs flex items-center gap-1.5"
-                    onClick={() => {
-                      setTeamActionError(null);
-                      setShowCreateTeamModal(true);
-                    }}
-                  >
-                    <PlusCircle className="h-4 w-4" />
-                    Create Team
-                  </Button>
-                )}
               </div>
 
               {teamActionSuccess && (
@@ -1432,8 +1486,10 @@ export function PublicEventDetailPage({
               )}
             </Card>
           )}
+          </div>
 
           {/* Project Submission Card (EVT-007) */}
+          <div id="event-section-panel-submission" role="region" aria-labelledby="event-section-tab-submission" hidden={selectedSection !== 'submission'} className="participant-section-panel space-y-5">
           {isRegistered && (
             <Card className="p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
@@ -1543,25 +1599,18 @@ export function PublicEventDetailPage({
                 <div className="p-6 text-center rounded-lg border border-dashed border-slate-200 text-xs text-slate-500 space-y-2">
                   <p>You have not submitted a project for this event yet.</p>
                   {(!event.submissionClosesAt || new Date() <= new Date(event.submissionClosesAt)) &&
-                  ['published', 'in_progress'].includes(event.status) ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setShowSubmissionModal(true)}
-                      className="text-xs"
-                    >
-                      Create Submission
-                    </Button>
-                  ) : (
+                  ['published', 'in_progress'].includes(event.status) ? null : (
                     <p className="text-amber-700 font-medium">Submissions are currently closed.</p>
                   )}
                 </div>
               )}
             </Card>
           )}
+          </div>
 
           {/* Participant Evaluation Appointments (EVT-009 / Phase 4D) */}
-          {isHackathon && isRegistered && myTeam && (isLoadingRounds || eventRounds.length > 0) && (
+          <div id="event-section-panel-schedule" role="region" aria-labelledby="event-section-tab-schedule" hidden={selectedSection !== 'schedule'} className="participant-section-panel space-y-5">
+          {isHackathon && isRegistered && myTeam && (
             <Card className="p-6 space-y-4" data-testid="participant-evaluation-section">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2.5">
@@ -1581,6 +1630,10 @@ export function PublicEventDetailPage({
                 <div className="space-y-3">
                   <Skeleton className="h-24 w-full" />
                 </div>
+              ) : eventRounds.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border bg-surface-subtle p-5 text-sm text-slate-600">
+                  The organiser has not published an evaluation round yet. Check back here for your team's schedule.
+                </p>
               ) : (
                 <div className="space-y-3">
                   {eventRounds.map((round) => (
@@ -1600,8 +1653,10 @@ export function PublicEventDetailPage({
               )}
             </Card>
           )}
+          </div>
 
           {/* Published Results & Leaderboard (EVT-009) */}
+          <div id="event-section-panel-results" role="region" aria-labelledby="event-section-tab-results" hidden={selectedSection !== 'results'} className="participant-section-panel space-y-5">
           {event.resultsPublishedAt && (
             <Card className="p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-3">
@@ -1700,6 +1755,7 @@ export function PublicEventDetailPage({
               )}
             </Card>
           )}
+          </div>
         </div>
       </div>
 

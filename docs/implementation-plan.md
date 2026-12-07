@@ -1,5 +1,14 @@
 # UI review and release
 
+## Participant event dashboard, 7 December 2026
+
+1. Keep the existing public event route, registration panel and action handlers while moving the long participant content stack into event details, team, submission, schedule and results sections shown only when relevant.
+2. Show a next-step prompt from real registration, team, submission and result state. Add a responsive, keyboard-accessible section selector with visible focus and reduced-motion support. Preserve all existing dialogs, API calls and authorisation rules.
+3. Verify participant states with component tests, desktop and narrow local visual review, frontend type checking, linting, production build and diff checks. Record the approved UI exception to the archived PRD's minimal-decoration preference.
+4. Publish through the owner's standing direct-main workflow with a rollback reference, then check the live frontend assets and public route. An authorised production participant account is needed for signed-in action review.
+
+Steps 1-3 are complete locally. No server, database or migration work is part of this phase.
+
 ## Optional module tab entry, 4 December 2026
 
 1. Add an explicit new-tab link to each enabled Overview module card while preserving the full card's same-tab destination.

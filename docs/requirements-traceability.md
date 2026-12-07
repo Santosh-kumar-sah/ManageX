@@ -1,5 +1,15 @@
 # Visual UI traceability
 
+## Participant event dashboard, 7 December 2026
+
+| Requirement | Implementation evidence | Remaining check |
+| --- | --- | --- |
+| Archived PRD UI-001/002/007/008 | Responsive deep green section panel, labelled selector with visible focus, reduced-motion support and retained shared cards; owner-requested visual exception to minimal decoration | Live keyboard and phone review |
+| EVT-006/007/009/010, UI-006/009 | Existing team, submission, schedule and result content moved into relevant sections; next-step text derives from real state; empty schedule is explicit | Authorised live participant actions and section switching |
+| UI-004/005 | Public route, API calls, session and permission logic unchanged; no backend or migration files changed | Authenticated production role checks |
+
+Local verification: 234 frontend tests, frontend type check, lint (0 errors, 147 existing warnings), production build and diff check passed. Desktop and narrow local previews used mocked data solely for visual review and were removed before commit.
+
 ## Optional Overview module new-tab links, 4 December 2026
 
 | Requirement | Implementation evidence | Remaining check |

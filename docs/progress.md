@@ -1,5 +1,13 @@
 # Sea-glass UI release
 
+## Participant event dashboard refresh, 7 December 2026
+
+The participant-facing event detail page now groups event details, hackathon team tools, submission, evaluation schedule and published results behind a labelled section selector. A prominent next-step panel reflects the participant's actual registration, team, submission and results state. The existing registration panel remains available; on narrow screens, registered participants reach their chosen section before the registration summary. Duplicate team and submission buttons were removed while their remaining actions and dialogs stay intact. An unpublished evaluation schedule now shows an honest empty state.
+
+The owner requested a more expressive dashboard. A deep green, raised section panel with restrained depth and hover motion uses the approved visual direction while keeping readable text, visible keyboard focus and reduced-motion support. Existing event artwork is reused. No API, backend, route, permission, database or migration changed. A local desktop and narrow-width Chrome preview used mocked data only; its temporary files were removed.
+
+Local verification passed 234 frontend tests, frontend type checking, linting (zero errors and 147 existing warnings), production build and `git diff --check`. The participant detail tests include registered hackathon and general-event states, team, submission, results and schedule rendering. Section switching and signed-in registration/team/submission actions still need an authorised live browser review after release.
+
 ## Optional new-tab module entry, 4 December 2026
 
 The product owner approved an optional new-tab action for the three workspace Overview tool cards. Each enabled Events, Meetings and Projects card retains its normal same-tab link and adds a separate, labelled new-tab link to the same organisation-scoped route. Disabled tools still have no navigation. The sidebar and all module-internal navigation remain unchanged. No backend, API, permission, database or migration was changed.
