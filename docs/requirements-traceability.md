@@ -10,6 +10,8 @@
 
 Local verification: 234 frontend tests, frontend type check, lint (0 errors, 147 existing warnings), production build and diff check passed. Desktop and narrow local previews used mocked data solely for visual review and were removed before commit.
 
+Release verification: `2e10221` is on `main`; `before-participant-dashboard-refresh` preserves `8580d24`. Netlify returned 200 for the matching JS and CSS assets, the supplied event route, its public event API and health API. Signed-in production actions and keyboard/phone review remain outstanding.
+
 ## Optional Overview module new-tab links, 4 December 2026
 
 | Requirement | Implementation evidence | Remaining check |

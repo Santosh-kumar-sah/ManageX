@@ -8,6 +8,8 @@ The owner requested a more expressive dashboard. A deep green, raised section pa
 
 Local verification passed 234 frontend tests, frontend type checking, linting (zero errors and 147 existing warnings), production build and `git diff --check`. The participant detail tests include registered hackathon and general-event states, team, submission, results and schedule rendering. Section switching and signed-in registration/team/submission actions still need an authorised live browser review after release.
 
+Commit `2e10221` was pushed directly to `main`; tag `before-participant-dashboard-refresh` preserves the prior UI at `8580d24`. Netlify served the matching `index-DSGV-GMw.js` and `index-B9W13UGz.css` assets with HTTP 200 and correct content types. The supplied event route, its public API response and API health returned 200. No authenticated production session was used, so the participant actions remain a live acceptance check. GitHub CI status was not verified because `gh` is unavailable in this workspace.
+
 ## Optional new-tab module entry, 4 December 2026
 
 The product owner approved an optional new-tab action for the three workspace Overview tool cards. Each enabled Events, Meetings and Projects card retains its normal same-tab link and adds a separate, labelled new-tab link to the same organisation-scoped route. Disabled tools still have no navigation. The sidebar and all module-internal navigation remain unchanged. No backend, API, permission, database or migration was changed.

@@ -7,7 +7,7 @@
 3. Verify participant states with component tests, desktop and narrow local visual review, frontend type checking, linting, production build and diff checks. Record the approved UI exception to the archived PRD's minimal-decoration preference.
 4. Publish through the owner's standing direct-main workflow with a rollback reference, then check the live frontend assets and public route. An authorised production participant account is needed for signed-in action review.
 
-Steps 1-3 are complete locally. No server, database or migration work is part of this phase.
+Steps 1-4 are complete. UI commit `2e10221` is on `main` with rollback tag `before-participant-dashboard-refresh` (`8580d24`); Netlify serves the matching assets and the public event/API routes. The next phase is owner visual acceptance and signed-in participant action review with an authorised account. No server, database or migration work was part of this phase.
 
 ## Optional module tab entry, 4 December 2026
 
