@@ -147,23 +147,20 @@ export function EditEventDialog({
 
       const payload = {
         title: title.trim(),
-        description: description.trim() ? description.trim() : null,
+        description: description.trim(),
         eventType,
         visibility,
         timezone,
         startAt: startDate.toISOString(),
         endAt: endDate.toISOString(),
         locationType,
-        location: locationType !== 'virtual' && location.trim() ? location.trim() : null,
-        virtualUrl:
-          locationType !== 'in_person' && virtualUrl.trim() ? virtualUrl.trim() : null,
+        location: locationType !== 'virtual' ? location.trim() : '',
+        virtualUrl: locationType !== 'in_person' ? virtualUrl.trim() : '',
         registrationOpensAt: regOpenDate ? regOpenDate.toISOString() : null,
         registrationClosesAt: regCloseDate ? regCloseDate.toISOString() : null,
         capacity: capacity ? parseInt(capacity, 10) : null,
         teamSizeMax: eventType === 'hackathon' ? Number(teamSizeMax) : undefined,
-        participantInstructions: participantInstructions.trim()
-          ? participantInstructions.trim()
-          : null,
+        participantInstructions: participantInstructions.trim(),
       };
 
       const res = await apiClient<{ event: EventItem }>(
