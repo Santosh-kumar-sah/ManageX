@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { apiClient, ApiError } from '@/api/client';
 import { useAuth } from '@/api/AuthContext';
+import { takeInvitationReturn } from './invitationReturn';
 
 export function LoginPage() {
   const navigate = useNavigate();
@@ -30,7 +31,8 @@ export function LoginPage() {
       const verifiedUser = await refreshUser();
 
       const fromState = (location.state as { from?: { pathname?: string } } | null)?.from;
-      const targetPath = fromState?.pathname;
+      const savedInvitationPath = takeInvitationReturn();
+      const targetPath = fromState?.pathname || savedInvitationPath;
 
       if (verifiedUser?.isPlatformAdmin) {
         // Platform Admins / Support Agents default to /platform, or deep link

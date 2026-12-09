@@ -21,6 +21,7 @@ import {
   transitionEventStatus,
   listPublicEvents,
   getPublicEventById,
+  getParticipantEventById,
   registerForEvent,
   withdrawRegistration,
   getRegistrationStatus,
@@ -76,6 +77,17 @@ import {
   listPublicEventRounds,
 } from '../platform/events/roundService.js';
 import {
+  listMcqQuestions,
+  replaceMcqQuestions,
+  correctMcqAnswer,
+  getMyMcq,
+  startMcqAttempt,
+  saveMcqAnswers,
+  listMcqResults,
+  releaseMcqResults,
+  advanceMcqRound,
+} from '../platform/events/mcqService.js';
+import {
   getRoundEvaluation,
   createRoundEvaluation,
   updateRoundEvaluation,
@@ -109,8 +121,16 @@ import {
   generateJudgingRubric,
 } from '../platform/ai/eventsAiService.js';
 import { requireAuth, requireVerifiedUser } from '../platform/middleware/auth.js';
+import { sendEmail } from '../platform/email/emailService.js';
+import { env } from '../config/env.js';
+import {
+  inviteExternalParticipant,
+  listExternalParticipantInvitations,
+  revokeExternalParticipantInvitation,
+} from '../platform/events/participantInvitationService.js';
+import { assertPrivateEventRouteAccess } from '../platform/events/participantAccess.js';
 import { sendSuccess } from '../platform/common/responses.js';
-import { ValidationError } from '../platform/common/errors.js';
+import { ValidationError, NotFoundError } from '../platform/common/errors.js';
 
 export const eventsRouter = Router({ mergeParams: true });
 export const publicEventsRouter = Router();
@@ -228,6 +248,15 @@ eventsRouter.post(
     }
   }
 );
+
+eventsRouter.use('/:eventId', async (req, res, next) => {
+  if (!z.string().uuid().safeParse(req.params.eventId).success ||
+      !z.string().uuid().safeParse(req.params.orgId).success) return next();
+  try {
+    await assertPrivateEventRouteAccess(req.params.orgId, req.params.eventId, req.user?.id);
+    next();
+  } catch (error) { next(error); }
+});
 
 // -----------------------------------------------------------------------------
 // 3. Get Event Details (EVT-001, EVT-003)
@@ -415,6 +444,48 @@ eventsRouter.get(
 // 9. Event Staff: List Registered Participants (EVT-004, EVT-005)
 // Requires explicit event participant management permission or event view
 // -----------------------------------------------------------------------------
+const externalInvitationSchema = z.object({ email: z.string().trim().email().max(255) });
+
+eventsRouter.get('/:eventId/participant-invitations', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.participant.manage'),
+  async (req, res, next) => {
+    try {
+      const invitations = await listExternalParticipantInvitations(req.organisation.id, req.params.eventId);
+      return sendSuccess(res, 200, { invitations });
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.post('/:eventId/participant-invitations', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.participant.manage'),
+  async (req, res, next) => {
+    try {
+      const parsed = externalInvitationSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Enter a valid email address.', parsed.error.issues);
+      const { invitation, eventTitle } = await inviteExternalParticipant(
+        req.organisation.id, req.params.eventId, parsed.data.email, req.user.id);
+      const inviteUrl = `${env.FRONTEND_ORIGIN}/events/${req.params.eventId}?invited=1`;
+      let emailDelivered = true;
+      try {
+        await sendEmail({ to: invitation.email, subject: `Invitation to ${eventTitle}`,
+          text: `You have been invited to ${eventTitle} on ManageX. Open ${inviteUrl}, then create an account or sign in with ${invitation.email}. Verify your email, register for the hackathon, then create or join a team. Register within seven days of this invitation.`,
+        });
+      } catch {
+        emailDelivered = false;
+      }
+      return sendSuccess(res, 201, { invitation, inviteUrl, emailDelivered });
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.post('/:eventId/participant-invitations/:invitationId/revoke', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.participant.manage'),
+  async (req, res, next) => {
+    try {
+      const invitation = await revokeExternalParticipantInvitation(
+        req.organisation.id, req.params.eventId, req.params.invitationId, req.user.id);
+      return sendSuccess(res, 200, { invitation });
+    } catch (error) { next(error); }
+  });
+
 eventsRouter.get(
   '/:eventId/participants',
   requireOrgMembership,
@@ -1104,6 +1175,13 @@ eventsRouter.post(
 // Phase 02B: Multi-Round Hackathons Management (EVT-010)
 // -----------------------------------------------------------------------------
 
+const responseFieldSchema = z.object({
+  key: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+  label: z.string().trim().min(2).max(120),
+  type: z.enum(['text', 'url']),
+  required: z.boolean().default(false),
+});
+
 const createRoundSchema = z.object({
   name: z.string().trim().min(2, 'Round name must be at least 2 characters').max(120),
   description: z.string().trim().optional(),
@@ -1115,6 +1193,12 @@ const createRoundSchema = z.object({
   advancementThreshold: z.number().min(0).max(1000).optional().nullable(),
   advancementTopN: z.number().int().positive().optional().nullable(),
   status: z.enum(['pending', 'open', 'judging', 'completed']).default('pending'),
+  format: z.enum(['legacy', 'mcq', 'idea', 'project', 'presentation']).default('legacy'),
+  participationMode: z.enum(['individual', 'team']).default('team'),
+  teamScoreRule: z.enum(['best', 'average', 'lowest']).optional().nullable(),
+  mcqDurationMinutes: z.number().int().min(1).max(360).optional().nullable(),
+  mcqAttemptLimit: z.number().int().min(1).max(5).optional().nullable(),
+  responseFields: z.array(responseFieldSchema).max(12).optional(),
 });
 
 const updateRoundSchema = createRoundSchema.partial();
@@ -1229,6 +1313,115 @@ eventsRouter.delete(
     }
   }
 );
+
+const mcqQuestionSchema = z.object({
+  prompt: z.string().trim().min(2).max(2000),
+  options: z.array(z.string().trim().min(1).max(500)).min(2).max(6),
+  correctIndex: z.number().int().min(0).max(5),
+  points: z.number().int().min(1).max(100),
+}).superRefine((question, context) => {
+  if (question.correctIndex >= question.options.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'Correct answer must match an option.' });
+  }
+  if (new Set(question.options.map((option) => option.toLowerCase())).size !== question.options.length) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: 'Options must be distinct.' });
+  }
+});
+const mcqQuestionsSchema = z.object({ questions: z.array(mcqQuestionSchema).min(1).max(200) });
+const mcqAnswersSchema = z.object({ answers: z.record(z.number().int().min(0).max(5)) });
+
+eventsRouter.get('/:eventId/rounds/:roundId/mcq/questions', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.edit'), async (req, res, next) => {
+    try {
+      const questions = await listMcqQuestions(req.organisation.id, req.params.eventId, req.params.roundId);
+      return sendSuccess(res, 200, { questions });
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.put('/:eventId/rounds/:roundId/mcq/questions', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.edit'), async (req, res, next) => {
+    try {
+      const parsed = mcqQuestionsSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Invalid test questions.', parsed.error.issues);
+      const questions = await replaceMcqQuestions(req.organisation.id, req.params.eventId,
+        req.params.roundId, parsed.data.questions, req.user.id);
+      return sendSuccess(res, 200, { questions });
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.patch('/:eventId/rounds/:roundId/mcq/questions/:questionId/answer', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.edit'),
+  requireOrgPermission('event.result.publish'), async (req, res, next) => {
+    try {
+      const parsed = z.object({ correctIndex: z.number().int().min(0).max(5) }).safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Choose a valid correct answer.', parsed.error.issues);
+      const result = await correctMcqAnswer(req.organisation.id, req.params.eventId,
+        req.params.roundId, req.params.questionId, parsed.data.correctIndex, req.user.id);
+      return sendSuccess(res, 200, result);
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.get('/:eventId/rounds/:roundId/mcq/my-test', requireAuth, requireVerifiedUser,
+  resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+    try {
+      const test = await getMyMcq(req.organisation.id, req.params.eventId, req.params.roundId, req.user.id);
+      return sendSuccess(res, 200, test);
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.post('/:eventId/rounds/:roundId/mcq/attempts', requireAuth, requireVerifiedUser,
+  resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+    try {
+      const attempt = await startMcqAttempt(req.organisation.id, req.params.eventId, req.params.roundId, req.user.id);
+      return sendSuccess(res, 201, attempt);
+    } catch (error) { next(error); }
+  });
+
+for (const [path, submit] of [['answers', false], ['submit', true]]) {
+  eventsRouter.post(`/:eventId/rounds/:roundId/mcq/attempts/:attemptId/${path}`, requireAuth,
+    requireVerifiedUser, resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+      try {
+        const parsed = mcqAnswersSchema.safeParse(req.body);
+        if (!parsed.success) throw new ValidationError('Invalid test answers.', parsed.error.issues);
+        const attempt = await saveMcqAnswers(req.organisation.id, req.params.eventId,
+          req.params.roundId, req.params.attemptId, req.user.id, parsed.data.answers, submit);
+        return sendSuccess(res, 200, { attempt });
+      } catch (error) { next(error); }
+    });
+}
+
+eventsRouter.get('/:eventId/rounds/:roundId/mcq/results', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.result.publish'), async (req, res, next) => {
+    try {
+      const results = await listMcqResults(req.organisation.id, req.params.eventId, req.params.roundId, req.user.id);
+      return sendSuccess(res, 200, results);
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.post('/:eventId/rounds/:roundId/mcq/results/release', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.result.publish'), async (req, res, next) => {
+    try {
+      const parsed = z.object({ publish: z.boolean() }).safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Choose whether to publish results.', parsed.error.issues);
+      const result = await releaseMcqResults(req.organisation.id, req.params.eventId,
+        req.params.roundId, req.user.id, parsed.data.publish);
+      return sendSuccess(res, 200, result);
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.post('/:eventId/rounds/:roundId/mcq/advance', requireOrgMembership,
+  requireModuleEntitlement('events'), requireOrgPermission('event.edit'), async (req, res, next) => {
+    try {
+      const parsed = z.object({ selections: z.array(z.object({
+        teamId: z.string().uuid(), status: z.enum(['qualified', 'eliminated']),
+        notes: z.string().max(500).optional(),
+      })).max(1000).default([]) }).safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('Invalid advancement choices.', parsed.error.issues);
+      const result = await advanceMcqRound(req.organisation.id, req.params.eventId,
+        req.params.roundId, req.user.id, parsed.data.selections);
+      return sendSuccess(res, 200, result);
+    } catch (error) { next(error); }
+  });
 
 // -----------------------------------------------------------------------------
 // Multi-Round Submissions, Advancement & Results (EVT-010)
@@ -2253,6 +2446,16 @@ const handlePublicEvents = async (req, res, next) => {
 publicEventsRouter.get('/', handlePublicEvents);
 publicEventsRouter.get('/public', handlePublicEvents);
 
+publicEventsRouter.get('/:eventId/participant', requireAuth, requireVerifiedUser,
+  async (req, res, next) => {
+    try {
+      const details = await getParticipantEventById(req.params.eventId, req.user.id);
+      return sendSuccess(res, 200, details);
+    } catch (err) {
+      next(err);
+    }
+  });
+
 // Participant Dashboard (EVT-004 / EVT-005)
 publicEventsRouter.get(
   '/participant/dashboard',
@@ -2326,9 +2529,19 @@ publicEventsRouter.get(
   requireVerifiedUser,
   async (req, res, next) => {
     try {
-      const event = await getPublicEventById(req.params.eventId);
+      let event;
+      try {
+        event = await getPublicEventById(req.params.eventId);
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+        const details = await getParticipantEventById(req.params.eventId, req.user.id);
+        if (!details.rounds.some((round) => round.id === req.params.roundId)) {
+          throw new NotFoundError('Round not found.', 'ROUND_NOT_FOUND');
+        }
+        event = details.event;
+      }
       const data = await listEvaluationSessions(
-        event.organisation_id,
+        event.organisationId,
         req.params.eventId,
         req.params.roundId,
         {

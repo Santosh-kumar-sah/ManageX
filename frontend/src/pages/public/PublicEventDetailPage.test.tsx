@@ -51,6 +51,24 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     expect(html).toContain('animate-pulse');
   });
 
+  it('guides a signed-out private invitee to account access without revealing event details', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: null, isLoading: false, isAuthenticated: false,
+      refreshUser: vi.fn(), logout: vi.fn(),
+    });
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/events/417894a6-bed0-40a5-a435-03377c4892e7?invited=1']}>
+        <Routes>
+          <Route path="/events/:eventId" element={<PublicEventDetailPage initialLoading={false} />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(html).toContain('Join your private hackathon');
+    expect(html).toContain('Create participant account');
+    expect(html).toContain('register for the hackathon');
+    expect(html).not.toContain('Event unavailable');
+  });
+
   it('2. Shows unauthenticated external participant sign-in call to action', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: null,
@@ -280,7 +298,7 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     expect(html).toContain('Register again');
   });
 
-  it('7. EVT-006: In hackathon event, registered participant without a team sees team creation and available teams roster', () => {
+  it('7. EVT-006: Registered participant can create or join a team after registration closes', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: { id: 'u-1', email: 'registered@user.com', fullName: 'Alice Registered', isPlatformAdmin: false, status: 'active' },
       isLoading: false,
@@ -299,6 +317,7 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
       visibility: 'public' as const,
       startAt: '2026-11-01T09:00:00Z',
       endAt: '2026-11-03T18:00:00Z',
+      registrationClosesAt: '2026-10-19T18:00:00Z',
       timezone: 'UTC',
       locationType: 'virtual' as const,
       teamSizeMin: 1,

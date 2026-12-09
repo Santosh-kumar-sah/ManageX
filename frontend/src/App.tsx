@@ -11,6 +11,7 @@ import { ModulesPage } from '@/pages/ModulesPage';
 import { SecurityPage } from '@/pages/SecurityPage';
 import { EventsPortalHomePage } from '@/pages/public/EventsPortalHomePage';
 import { PublicEventDetailPage } from '@/pages/public/PublicEventDetailPage';
+import { RoundActivityPage } from '@/pages/public/RoundActivityPage';
 import { StudentDashboardPage } from '@/pages/public/StudentDashboardPage';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
@@ -36,6 +37,7 @@ import { NotFoundPage } from '@/pages/edge/ErrorPages';
 const EventsPage = lazy(() => import('@/pages/workspace/events/EventsPage').then(m => ({ default: m.EventsPage })));
 const EventDetailPage = lazy(() => import('@/pages/workspace/events/EventDetailPage').then(m => ({ default: m.EventDetailPage })));
 const EvaluationPage = lazy(() => import('@/pages/workspace/events/EvaluationPage').then(m => ({ default: m.EvaluationPage })));
+const RoundSetupPage = lazy(() => import('@/pages/workspace/events/RoundSetupPage').then(m => ({ default: m.RoundSetupPage })));
 const JudgeWorkspacePage = lazy(() => import('@/pages/workspace/events/JudgeWorkspacePage').then(m => ({ default: m.JudgeWorkspacePage })));
 const MeetingsPage = lazy(() => import('@/pages/workspace/meetings/MeetingsPage').then(m => ({ default: m.MeetingsPage })));
 const MeetingDetailPage = lazy(() => import('@/pages/workspace/meetings/MeetingDetailPage').then(m => ({ default: m.MeetingDetailPage })));
@@ -50,6 +52,7 @@ export function App() {
         <Route path="/events" element={<EventsPortalHomePage />} />
         <Route element={<RequireAuth />}>
           <Route path="/events/dashboard" element={<StudentDashboardPage />} />
+          <Route path="/events/:eventId/rounds/:roundId" element={<RoundActivityPage />} />
         </Route>
         <Route path="/events/:eventId" element={<PublicEventDetailPage />} />
       </Route>
@@ -80,6 +83,7 @@ export function App() {
             <Route path="organisations/:orgId/events" element={<EventsPage />} />
             <Route path="organisations/:orgId/events/:eventId" element={<EventDetailPage />} />
             <Route path="organisations/:orgId/events/:eventId/rounds/:roundId/evaluation" element={<EvaluationPage />} />
+            <Route path="organisations/:orgId/events/:eventId/rounds/:roundId/setup" element={<RoundSetupPage />} />
             <Route path="organisations/:orgId/meetings" element={<MeetingsPage />} />
             <Route path="organisations/:orgId/meetings/:meetingId" element={<MeetingDetailPage />} />
             <Route path="organisations/:orgId/projects" element={<ProjectsPage />} />

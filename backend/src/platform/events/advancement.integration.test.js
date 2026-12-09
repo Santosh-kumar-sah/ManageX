@@ -14,6 +14,7 @@ import { hashPassword } from '../auth/passwords.js';
 import { createSession, SESSION_COOKIE_NAME } from '../auth/sessionService.js';
 
 describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Suite', () => {
+  const futureDate = (daysFromNow) => new Date(Date.now() + daysFromNow * 24 * 60 * 60_000).toISOString();
   const runId = randomUUID();
   const prefix = `r2c_${runId.replaceAll('-', '').slice(0, 10)}`;
   let pool;
@@ -190,8 +191,8 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
         title: 'Multi-Round Hackathon 2026',
         eventType: 'hackathon',
         visibility: 'public',
-        startAt: '2026-11-01T09:00:00Z',
-        endAt: '2026-11-03T18:00:00Z',
+        startAt: futureDate(1),
+        endAt: futureDate(3),
         timezone: 'UTC',
       });
     assert.equal(createEvt.status, 201);
@@ -538,8 +539,8 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
         title: 'Tie Break Hackathon',
         eventType: 'hackathon',
         visibility: 'public',
-        startAt: '2026-11-10T09:00:00Z',
-        endAt: '2026-11-12T18:00:00Z',
+        startAt: futureDate(10),
+        endAt: futureDate(12),
         timezone: 'UTC',
       });
     const tieEventId = evt.body.data.event.id;

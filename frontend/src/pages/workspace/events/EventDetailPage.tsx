@@ -51,6 +51,7 @@ import { useOrg } from '@/api/OrgContext';
 import { EditEventDialog } from './EditEventDialog';
 import { AiEventContentModal } from './AiEventContentModal';
 import { AiJudgingRubricModal } from './AiJudgingRubricModal';
+import { ExternalParticipantInvites } from './ExternalParticipantInvites';
 import {
   EventItem,
   EventStatus,
@@ -65,6 +66,7 @@ import {
   JudgeWorkItem,
   EventResultsData,
   EventRound,
+  RoundFormat,
   RoundAdvancementRule,
   RoundResultsData,
 } from '@/types/events';
@@ -303,6 +305,11 @@ export function EventDetailPage({
   const [roundAdvRule, setRoundAdvRule] = useState<RoundAdvancementRule>('manual');
   const [roundAdvThreshold, setRoundAdvThreshold] = useState<number | ''>('');
   const [roundAdvTopN, setRoundAdvTopN] = useState<number | ''>('');
+  const [roundFormat, setRoundFormat] = useState<RoundFormat>('project');
+  const [roundParticipation, setRoundParticipation] = useState<'individual' | 'team'>('team');
+  const [roundTeamScoreRule, setRoundTeamScoreRule] = useState<'best' | 'average' | 'lowest'>('average');
+  const [roundMcqDuration, setRoundMcqDuration] = useState(30);
+  const [roundMcqAttempts, setRoundMcqAttempts] = useState(1);
   const [isSavingRound, setIsSavingRound] = useState(false);
   const [roundToDelete, setRoundToDelete] = useState<EventRound | null>(null);
   const [isDeletingRound, setIsDeletingRound] = useState(false);
@@ -338,6 +345,9 @@ export function EventDetailPage({
     canManageStatus ||
     activeDetails?.membership?.permissions?.includes('event.view') ||
     activeDetails?.membership?.role?.slug === 'event_staff';
+
+  const canInviteParticipants = canManageStatus ||
+    activeDetails?.membership?.permissions?.includes('event.participant.manage');
 
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isAiContentModalOpen, setIsAiContentModalOpen] = useState(false);
@@ -649,6 +659,11 @@ export function EventDetailPage({
     setRoundAdvRule('manual');
     setRoundAdvThreshold('');
     setRoundAdvTopN('');
+    setRoundFormat('project');
+    setRoundParticipation('team');
+    setRoundTeamScoreRule('average');
+    setRoundMcqDuration(30);
+    setRoundMcqAttempts(1);
     setShowRoundModal(true);
   };
 
@@ -663,6 +678,11 @@ export function EventDetailPage({
     setRoundAdvRule(r.advancementRule);
     setRoundAdvThreshold(r.advancementThreshold != null ? r.advancementThreshold : '');
     setRoundAdvTopN(r.advancementTopN != null ? r.advancementTopN : '');
+    setRoundFormat(r.format || 'legacy');
+    setRoundParticipation(r.participationMode || 'team');
+    setRoundTeamScoreRule(r.teamScoreRule || 'average');
+    setRoundMcqDuration(r.mcqDurationMinutes || 30);
+    setRoundMcqAttempts(r.mcqAttemptLimit || 1);
     setShowRoundModal(true);
   };
 
@@ -687,6 +707,13 @@ export function EventDetailPage({
           roundAdvRule === 'score_threshold' && roundAdvThreshold !== '' ? Number(roundAdvThreshold) : null,
         advancementTopN: roundAdvRule === 'top_n' && roundAdvTopN !== '' ? Number(roundAdvTopN) : null,
       };
+      if (!editingRound || editingRound.status === 'pending') {
+        payload.format = roundFormat;
+        payload.participationMode = roundParticipation;
+        payload.teamScoreRule = roundFormat === 'mcq' && roundParticipation === 'individual' ? roundTeamScoreRule : null;
+        payload.mcqDurationMinutes = roundFormat === 'mcq' ? roundMcqDuration : null;
+        payload.mcqAttemptLimit = roundFormat === 'mcq' ? roundMcqAttempts : null;
+      }
 
       if (editingRound) {
         await apiClient(`/organisations/${effectiveOrgId}/events/${eventId}/rounds/${editingRound.id}`, {
@@ -1852,6 +1879,9 @@ export function EventDetailPage({
       {activeTab === 'registrations' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
+            {event.visibility === 'private' && event.eventType === 'hackathon' && canInviteParticipants && effectiveOrgId && eventId && (
+              <ExternalParticipantInvites organisationId={effectiveOrgId} eventId={eventId} />
+            )}
             {/* Phase 6B: Event Staff Participants Roster */}
           {canViewParticipants && (
             <Card>
@@ -2561,6 +2591,9 @@ export function EventDetailPage({
                           )}
                         </div>
                         <div className="text-slate-500">Team: {work.teamName || 'Solo'}</div>
+                        {work.customFields && Object.entries(work.customFields).map(([key, value]) =>
+                          <p key={key} className="text-slate-600"><strong>{key.replaceAll('_', ' ')}:</strong> {String(value)}</p>
+                        )}
                         <div className="flex items-center gap-3 pt-1">
                           {work.repositoryUrl && (
                             <a
@@ -2662,6 +2695,7 @@ export function EventDetailPage({
                               Round {r.roundNumber}
                             </Badge>
                             <span className="font-semibold text-slate-900 text-sm">{r.name}</span>
+                            <Badge variant="neutral" className="text-[10px] capitalize">{(r.format || 'legacy').replace('_', ' ')}</Badge>
                             <Badge
                               variant={
                                 r.status === 'completed'
@@ -2711,7 +2745,7 @@ export function EventDetailPage({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <Button
+                          {r.format !== 'mcq' && <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handleOpenRoundResults(r)}
@@ -2720,8 +2754,8 @@ export function EventDetailPage({
                           >
                             <Trophy className="h-3 w-3 text-amber-500" />
                             <span>Results</span>
-                          </Button>
-                          {canManageRounds && (
+                          </Button>}
+                          {canManageRounds && r.format !== 'mcq' && (
                             <Button
                               variant="outline"
                               size="sm"
@@ -2733,7 +2767,7 @@ export function EventDetailPage({
                               <span>Advance</span>
                             </Button>
                           )}
-                          {r.id && (
+                          {r.id && (r.format === 'presentation' || !r.format || r.format === 'legacy') && (
                             <Link
                               to={`/app/organisations/${effectiveOrgId}/events/${eventId}/rounds/${r.id}/evaluation`}
                               className="inline-flex h-7 items-center gap-1 rounded-md border border-brand-200 bg-brand-50/50 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-50"
@@ -2743,6 +2777,10 @@ export function EventDetailPage({
                               Evaluation
                             </Link>
                           )}
+                          {r.id && r.format && r.format !== 'legacy' && <Link
+                            to={`/app/organisations/${effectiveOrgId}/events/${eventId}/rounds/${r.id}/setup`}
+                            className="inline-flex h-7 items-center rounded-md border border-brand-200 bg-brand-50 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-100"
+                          >Set up</Link>}
                           <Button
                             variant="outline"
                             size="sm"
@@ -3669,6 +3707,32 @@ export function EventDetailPage({
         description="Configure round ordering, submission window, and qualification advancement rule."
       >
         <form onSubmit={handleSaveRound} className="space-y-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="font-semibold text-slate-700">Round format
+              <select value={roundFormat} disabled={isSavingRound || Boolean(editingRound && editingRound.status !== 'pending')} onChange={(event) => {
+                const format = event.target.value as RoundFormat;
+                setRoundFormat(format); setRoundParticipation(format === 'mcq' ? 'individual' : 'team');
+              }} className="mt-1 block h-9 w-full rounded-md border border-slate-300 bg-white px-3">
+                <option value="mcq">MCQ screening</option><option value="idea">Idea submission</option>
+                <option value="project">Project submission</option><option value="presentation">Presentation</option>
+                {roundFormat === 'legacy' && <option value="legacy">Existing round</option>}
+              </select>
+            </label>
+            {roundFormat !== 'legacy' && <label className="font-semibold text-slate-700">Who responds
+              <select value={roundParticipation} disabled={isSavingRound || Boolean(editingRound && editingRound.status !== 'pending')} onChange={(event) => setRoundParticipation(event.target.value as 'individual' | 'team')} className="mt-1 block h-9 w-full rounded-md border border-slate-300 bg-white px-3">
+                <option value="individual">Each participant</option><option value="team">One representative per team</option>
+              </select>
+            </label>}
+          </div>
+          {roundFormat === 'mcq' && <div className="grid gap-3 sm:grid-cols-3">
+            <label>Time limit (minutes)<Input type="number" min={1} max={360} value={roundMcqDuration} disabled={isSavingRound || Boolean(editingRound && editingRound.status !== 'pending')} onChange={(event) => setRoundMcqDuration(Number(event.target.value))} /></label>
+            <label>Attempts allowed<Input type="number" min={1} max={5} value={roundMcqAttempts} disabled={isSavingRound || Boolean(editingRound && editingRound.status !== 'pending')} onChange={(event) => setRoundMcqAttempts(Number(event.target.value))} /></label>
+            {roundParticipation === 'individual' && <label>Team score from members
+              <select value={roundTeamScoreRule} disabled={isSavingRound || Boolean(editingRound && editingRound.status !== 'pending')} onChange={(event) => setRoundTeamScoreRule(event.target.value as 'best' | 'average' | 'lowest')} className="mt-1 block h-9 w-full rounded-md border px-3">
+                <option value="average">Average</option><option value="best">Best</option><option value="lowest">Lowest</option>
+              </select>
+            </label>}
+          </div>}
           <div>
             <label className="font-semibold text-slate-700 block mb-1">
               Round Name <span className="text-rose-500">*</span>

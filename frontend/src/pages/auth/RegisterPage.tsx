@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Card, CardHeader, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
 import { FormField } from '@/components/ui/FormField';
@@ -8,9 +8,11 @@ import { Alert } from '@/components/ui/Alert';
 import { apiClient, ApiError } from '@/api/client';
 import { Building2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { saveInvitationReturn } from './invitationReturn';
 
 export function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [accountType, setAccountType] = useState<'individual' | 'organisation'>('individual');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -41,6 +43,8 @@ export function RegisterPage() {
           organisationName: accountType === 'organisation' ? orgName.trim() : undefined,
         }),
       });
+      const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+      if (fromPath) saveInvitationReturn(fromPath);
       navigate(`/auth/verify-email?email=${encodeURIComponent(email)}`);
     } catch (err) {
       if (err instanceof ApiError) {

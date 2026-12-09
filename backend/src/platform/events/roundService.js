@@ -23,6 +23,12 @@ export function formatRoundRow(row) {
     eventId: row.event_id,
     roundNumber: Number(row.round_number),
     name: row.name,
+    format: row.format || 'legacy',
+    participationMode: row.participation_mode || 'team',
+    teamScoreRule: row.team_score_rule || null,
+    mcqDurationMinutes: row.mcq_duration_minutes || null,
+    mcqAttemptLimit: row.mcq_attempt_limit || null,
+    responseFields: row.response_fields || [],
     description: row.description || null,
     instructions: row.instructions || null,
     submissionOpensAt: row.submission_opens_at ? row.submission_opens_at.toISOString() : null,
@@ -127,6 +133,12 @@ export async function createEventRound(
     advancementThreshold,
     advancementTopN,
     status = 'pending',
+    format = 'legacy',
+    participationMode = 'team',
+    teamScoreRule = null,
+    mcqDurationMinutes = null,
+    mcqAttemptLimit = null,
+    responseFields = [],
   } = roundData;
 
   // Validate dates
@@ -151,10 +163,20 @@ export async function createEventRound(
     }
   }
 
+  if (format !== 'legacy' && status !== 'pending') {
+    throw new ValidationError('New rounds must be configured before opening.');
+  }
+  if (format === 'mcq' && advancementRule === 'score_threshold' && Number(advancementThreshold) > 100) {
+    throw new ValidationError('MCQ passing threshold must be a percentage from 0 to 100.');
+  }
+  if (new Set(responseFields.map((field) => field.key)).size !== responseFields.length) {
+    throw new ValidationError('Response field keys must be unique.');
+  }
+
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify Event exists and is not cancelled or archived
     const eventRes = await client.query(
-      `SELECT id, status, start_at, end_at FROM events WHERE id = $1 AND organisation_id = $2`,
+      `SELECT id, status, event_type, start_at, end_at FROM events WHERE id = $1 AND organisation_id = $2`,
       [eventId, organisationId]
     );
 
@@ -163,6 +185,9 @@ export async function createEventRound(
     }
 
     const event = eventRes.rows[0];
+    if (format !== 'legacy' && event.event_type !== 'hackathon') {
+      throw new ValidationError('Configurable round formats are available for hackathons.');
+    }
     if (['cancelled', 'archived'].includes(event.status)) {
       throw new ConflictError(
         `Cannot create rounds because event is ${event.status}.`,
@@ -211,9 +236,15 @@ export async function createEventRound(
         advancement_rule,
         advancement_threshold,
         advancement_top_n,
-        status
+        status,
+        format,
+        participation_mode,
+        team_score_rule,
+        mcq_duration_minutes,
+        mcq_attempt_limit,
+        response_fields
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
       RETURNING *
     `;
 
@@ -230,6 +261,12 @@ export async function createEventRound(
       advancementThreshold != null ? Number(advancementThreshold) : null,
       advancementTopN != null ? Number(advancementTopN) : null,
       status,
+      format,
+      participationMode,
+      teamScoreRule,
+      mcqDurationMinutes,
+      mcqAttemptLimit,
+      JSON.stringify(responseFields),
     ]);
 
     const createdRound = res.rows[0];
@@ -279,6 +316,55 @@ export async function updateEventRound(
 
     const current = roundRes.rows[0];
 
+    const hasConfigUpdate = ['format', 'participationMode', 'teamScoreRule', 'mcqDurationMinutes', 'mcqAttemptLimit', 'responseFields']
+      .some((key) => updates[key] !== undefined);
+    if (hasConfigUpdate && current.status !== 'pending') {
+      throw new ConflictError('Round settings are locked after the round opens.', 'ROUND_CONFIG_LOCKED');
+    }
+    if (updates.responseFields && new Set(updates.responseFields.map((field) => field.key)).size !== updates.responseFields.length) {
+      throw new ValidationError('Response field keys must be unique.');
+    }
+    if (updates.status === 'open' && current.status === 'pending') {
+      const format = updates.format || current.format;
+      if (format === 'mcq') {
+        const duration = updates.mcqDurationMinutes ?? current.mcq_duration_minutes;
+        const limit = updates.mcqAttemptLimit ?? current.mcq_attempt_limit;
+        const questions = await client.query('SELECT COUNT(*)::int AS count FROM event_mcq_questions WHERE round_id = $1', [roundId]);
+        if (!duration || !limit || questions.rows[0].count < 1) {
+          throw new ConflictError('Add questions, duration and attempt limit before opening this test.', 'ROUND_NOT_READY');
+        }
+      }
+      if (format === 'idea' && !(updates.responseFields || current.response_fields).length) {
+        throw new ConflictError('Add at least one response field before opening this idea round.', 'ROUND_NOT_READY');
+      }
+    }
+
+    if (updates.status === 'completed' && current.status === 'open' && current.format === 'mcq') {
+      const activeAttempts = await client.query(
+        'SELECT id FROM event_mcq_attempts WHERE round_id = $1 AND submitted_at IS NULL AND expires_at > now() LIMIT 1',
+        [roundId]
+      );
+      if (activeAttempts.rows.length) {
+        throw new ConflictError('Wait for active test attempts to finish before completing this round.', 'TEST_ATTEMPTS_ACTIVE');
+      }
+    }
+
+    if (updates.format && updates.format !== current.format) {
+      const dependent = await client.query(
+        `SELECT (SELECT COUNT(*) FROM event_submissions WHERE round_id = $1)
+              + (SELECT COUNT(*) FROM event_mcq_questions WHERE round_id = $1)
+              + (SELECT COUNT(*) FROM event_mcq_attempts WHERE round_id = $1)
+              + (SELECT COUNT(*) FROM event_scores WHERE round_id = $1)
+              + (SELECT COUNT(*) FROM event_scoring_criteria WHERE round_id = $1)
+              + (SELECT COUNT(*) FROM event_judge_assignments WHERE round_id = $1)
+              + (SELECT COUNT(*) FROM round_evaluations WHERE round_id = $1) AS total`,
+        [roundId]
+      );
+      if (Number(dependent.rows[0].total) > 0) {
+        throw new ConflictError('Round format cannot change after participant work or scoring begins.', 'ROUND_FORMAT_LOCKED');
+      }
+    }
+
     // Verify dates
     const effectiveOpens = updates.submissionOpensAt !== undefined
       ? (updates.submissionOpensAt ? new Date(updates.submissionOpensAt) : null)
@@ -300,6 +386,24 @@ export async function updateEventRound(
     const effectiveTopN = updates.advancementTopN !== undefined
       ? updates.advancementTopN
       : current.advancement_top_n;
+    const effectiveFormat = updates.format || current.format;
+    if (effectiveFormat !== 'legacy') {
+      const eventType = await client.query(
+        'SELECT event_type FROM events WHERE id = $1 AND organisation_id = $2',
+        [eventId, organisationId]
+      );
+      if (eventType.rows[0]?.event_type !== 'hackathon') {
+        throw new ValidationError('Configurable round formats are available for hackathons.');
+      }
+    }
+    if (effectiveFormat === 'mcq' && effectiveRule === 'score_threshold' && Number(effectiveThreshold) > 100) {
+      throw new ValidationError('MCQ passing threshold must be a percentage from 0 to 100.');
+    }
+    if (updates.status === 'open' && effectiveFormat === 'mcq' && effectiveRule !== 'manual' &&
+      (updates.participationMode || current.participation_mode) === 'individual' &&
+      !(updates.teamScoreRule ?? current.team_score_rule)) {
+      throw new ConflictError('Choose how individual test scores become a team score.', 'TEAM_SCORE_RULE_REQUIRED');
+    }
 
     if (effectiveRule === 'score_threshold' && (effectiveThreshold == null || Number(effectiveThreshold) < 0)) {
       throw new ValidationError('advancementThreshold must be a non-negative number when rule is score_threshold.');
@@ -340,6 +444,12 @@ export async function updateEventRound(
         advancement_threshold = CASE WHEN $12::boolean THEN $13 ELSE advancement_threshold END,
         advancement_top_n = CASE WHEN $14::boolean THEN $15 ELSE advancement_top_n END,
         status = COALESCE($16, status),
+        format = COALESCE($18, format),
+        participation_mode = COALESCE($19, participation_mode),
+        team_score_rule = CASE WHEN $20::boolean THEN $21 ELSE team_score_rule END,
+        mcq_duration_minutes = CASE WHEN $22::boolean THEN $23 ELSE mcq_duration_minutes END,
+        mcq_attempt_limit = CASE WHEN $24::boolean THEN $25 ELSE mcq_attempt_limit END,
+        response_fields = CASE WHEN $26::boolean THEN $27::jsonb ELSE response_fields END,
         updated_at = NOW()
       WHERE id = $17
       RETURNING *
@@ -363,6 +473,16 @@ export async function updateEventRound(
       updates.advancementTopN != null ? Number(updates.advancementTopN) : null,
       updates.status || null,
       roundId,
+      updates.format || null,
+      updates.participationMode || null,
+      updates.teamScoreRule !== undefined,
+      updates.teamScoreRule || null,
+      updates.mcqDurationMinutes !== undefined,
+      updates.mcqDurationMinutes || null,
+      updates.mcqAttemptLimit !== undefined,
+      updates.mcqAttemptLimit || null,
+      updates.responseFields !== undefined,
+      JSON.stringify(updates.responseFields || []),
     ]);
 
     const updated = res.rows[0];
@@ -442,6 +562,14 @@ export async function deleteEventRound(
       );
     }
 
+    const attemptRes = await client.query(
+      `SELECT COUNT(*)::int AS count FROM event_mcq_attempts WHERE round_id = $1`,
+      [roundId]
+    );
+    if (attemptRes.rows[0].count > 0) {
+      throw new ConflictError('Cannot delete a round with test attempts.', 'ROUND_HAS_ATTEMPTS');
+    }
+
     // 5. Safety check: Check for scoring criteria (Phase 02D)
     const critRes = await client.query(
       `SELECT COUNT(*)::int AS count FROM event_scoring_criteria WHERE round_id = $1`,
@@ -509,7 +637,8 @@ export async function listPublicEventRounds(eventId) {
     const roundsSql = `
       SELECT
         id, event_id, round_number, name, description, instructions,
-        submission_opens_at, submission_closes_at, status, results_published_at
+        submission_opens_at, submission_closes_at, status, results_published_at,
+        format, participation_mode, mcq_duration_minutes, mcq_attempt_limit, response_fields
       FROM event_rounds
       WHERE event_id = $1
       ORDER BY round_number ASC
@@ -526,6 +655,11 @@ export async function listPublicEventRounds(eventId) {
       submissionOpensAt: r.submission_opens_at ? r.submission_opens_at.toISOString() : null,
       submissionClosesAt: r.submission_closes_at ? r.submission_closes_at.toISOString() : null,
       status: r.status,
+      format: r.format || 'legacy',
+      participationMode: r.participation_mode || 'team',
+      mcqDurationMinutes: r.mcq_duration_minutes || null,
+      mcqAttemptLimit: r.mcq_attempt_limit || null,
+      responseFields: r.response_fields || [],
       resultsPublishedAt: r.results_published_at ? r.results_published_at.toISOString() : null,
     }));
   });

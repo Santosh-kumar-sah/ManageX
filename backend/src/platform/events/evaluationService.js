@@ -230,11 +230,14 @@ export async function createRoundEvaluation(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify round exists
     const roundRes = await client.query(
-      `SELECT id, event_id FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      `SELECT id, event_id, format FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
       [roundId, eventId, organisationId]
     );
     if (roundRes.rows.length === 0) {
       throw new NotFoundError('Competition round not found.', 'ROUND_NOT_FOUND');
+    }
+    if (!['legacy', 'presentation'].includes(roundRes.rows[0].format)) {
+      throw new ValidationError('Judging sessions are only available for presentation rounds.');
     }
 
     // 2. Check for existing evaluation (1:0..1)

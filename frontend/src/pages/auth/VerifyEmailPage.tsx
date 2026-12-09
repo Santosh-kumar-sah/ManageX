@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card, CardHeader, CardDescription, CardContent, CardFooter } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -17,10 +17,12 @@ export function VerifyEmailPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const autoVerifiedToken = useRef('');
 
   useEffect(() => {
-    if (tokenParam) {
-      handleVerify(tokenParam);
+    if (tokenParam && autoVerifiedToken.current !== tokenParam) {
+      autoVerifiedToken.current = tokenParam;
+      void handleVerify(tokenParam);
     }
   }, [tokenParam]);
 

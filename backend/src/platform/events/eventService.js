@@ -16,6 +16,7 @@ import {
   ConflictError,
   AuthorizationError,
 } from '../common/errors.js';
+import { getPrivateRegistrationInvitation } from './participantAccess.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -699,6 +700,89 @@ export async function getPublicEventById(eventId) {
   });
 }
 
+/**
+ * Returns safe event details to a registered participant or invited private-event
+ * visitor. Round details remain limited to active registrants.
+ */
+export async function getParticipantEventById(eventId, userId) {
+  if (!eventId || !userId) {
+    throw new NotFoundError('Event not found or unavailable to this participant.');
+  }
+
+  return withSystemTransaction(async (client) => {
+    const eventKey = UUID_REGEX.test(eventId) ? 'e.id = $2::uuid' : 'e.slug = $2';
+    const eventRes = await client.query(
+      `SELECT e.*, o.name AS org_name, o.slug AS org_slug,
+              r.id AS participant_registration_id
+       FROM events e
+       JOIN organisations o ON o.id = e.organisation_id
+       LEFT JOIN event_registrations r ON r.event_id = e.id
+         AND r.organisation_id = e.organisation_id
+         AND r.user_id = $1 AND r.status = 'registered'
+       WHERE ${eventKey} AND e.status <> 'draft'
+         AND EXISTS (
+           SELECT 1 FROM organisation_module_entitlements entitlement
+           JOIN modules module ON module.id = entitlement.module_id
+           WHERE entitlement.organisation_id = e.organisation_id
+             AND entitlement.is_enabled = true
+             AND module.slug = 'events' AND module.is_platform_available = true
+         )
+         AND ((e.visibility = 'public' AND r.id IS NOT NULL)
+           OR (e.visibility = 'private' AND (
+             EXISTS (SELECT 1 FROM organisation_memberships m
+               WHERE m.organisation_id = e.organisation_id
+                 AND m.user_id = $1 AND m.status = 'active')
+             OR EXISTS (SELECT 1 FROM event_participant_invitations i
+               JOIN users u ON lower(u.email) = i.invited_email
+               WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
+                 AND u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+                 AND ((i.status = 'pending' AND i.expires_at > now())
+                   OR (i.status = 'accepted' AND i.accepted_user_id = $1)))
+           )))`,
+      [userId, eventId]
+    );
+    if (eventRes.rows.length === 0) {
+      throw new NotFoundError('Event not found or unavailable to this participant.');
+    }
+
+    const eventRow = eventRes.rows[0];
+    const roundsRes = eventRow.participant_registration_id ? await client.query(
+      `SELECT id, event_id, round_number, name, description, instructions,
+              submission_opens_at, submission_closes_at, status, results_published_at,
+              format, participation_mode, mcq_duration_minutes, mcq_attempt_limit,
+              response_fields
+       FROM event_rounds
+       WHERE event_id = $1 AND organisation_id = $2
+       ORDER BY round_number ASC`,
+      [eventRow.id, eventRow.organisation_id]
+    ) : { rows: [] };
+    return {
+      event: {
+        ...formatPublicEventRow(eventRow),
+        participantInstructions: eventRow.participant_registration_id
+          ? eventRow.participant_instructions || null : null,
+      },
+      rounds: roundsRes.rows.map((round) => ({
+        id: round.id,
+        eventId: round.event_id,
+        roundNumber: Number(round.round_number),
+        name: round.name,
+        description: round.description || null,
+        instructions: round.instructions || null,
+        submissionOpensAt: round.submission_opens_at?.toISOString() || null,
+        submissionClosesAt: round.submission_closes_at?.toISOString() || null,
+        status: round.status,
+        format: round.format || 'legacy',
+        participationMode: round.participation_mode || 'team',
+        mcqDurationMinutes: round.mcq_duration_minutes || null,
+        mcqAttemptLimit: round.mcq_attempt_limit || null,
+        responseFields: round.response_fields || [],
+        resultsPublishedAt: round.results_published_at?.toISOString() || null,
+      })),
+    };
+  });
+}
+
 function formatRegistrationRow(row) {
   if (!row) return null;
   return {
@@ -739,6 +823,16 @@ export function getEffectiveRegistrationWindow(event) {
   };
 }
 
+async function acceptPrivateInvitation(client, invitation, userId) {
+  if (!invitation || invitation.status !== 'pending') return;
+  await client.query(
+    `UPDATE event_participant_invitations
+     SET status = 'accepted', accepted_user_id = $2, accepted_at = now(), updated_at = now()
+     WHERE id = $1 AND status = 'pending'`,
+    [invitation.id, userId]
+  );
+}
+
 /**
  * Register the authenticated user for an event (EVT-004, EVT-005).
  * - Event must be published (other statuses reject).
@@ -765,6 +859,7 @@ export async function registerForEvent(
     }
 
     const event = eventRes.rows[0];
+    const privateInvitation = await getPrivateRegistrationInvitation(client, event, userId);
 
     // 2. Event status check: ONLY 'published' allows registrations
     if (event.status !== 'published') {
@@ -838,6 +933,7 @@ export async function registerForEvent(
       );
 
       const reactivated = updateRes.rows[0];
+      await acceptPrivateInvitation(client, privateInvitation, userId);
 
       await recordAuditEvent({
         organisationId,
@@ -892,6 +988,7 @@ export async function registerForEvent(
     );
 
     const created = insertRes.rows[0];
+    await acceptPrivateInvitation(client, privateInvitation, userId);
 
     await recordAuditEvent({
       organisationId,
@@ -1166,6 +1263,13 @@ export async function getParticipantDashboard(userId) {
       JOIN events e ON e.id = r.event_id
       JOIN organisations o ON o.id = e.organisation_id
       WHERE r.user_id = $1
+        AND (e.visibility = 'public' OR (e.visibility = 'private' AND (
+          EXISTS (SELECT 1 FROM organisation_memberships m
+            WHERE m.organisation_id = e.organisation_id AND m.user_id = $1 AND m.status = 'active')
+          OR EXISTS (SELECT 1 FROM event_participant_invitations i
+            WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
+              AND i.accepted_user_id = $1 AND i.status = 'accepted')
+        )))
       ORDER BY e.start_at ASC
     `,
       [userId]

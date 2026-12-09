@@ -17,6 +17,7 @@ import {
   AuthorizationError,
 } from '../common/errors.js';
 import { recordAuditEvent } from '../audit/auditService.js';
+import { assertPrivateEventAccess } from './participantAccess.js';
 
 function isValidHttpUrl(string) {
   if (!string) return true;
@@ -148,9 +149,12 @@ export async function createOrUpdateSubmission(
 
     // Determine default Round 1 if available
     const round1Res = await client.query(
-      `SELECT id FROM event_rounds WHERE event_id = $1 AND round_number = 1`,
+      `SELECT id, format FROM event_rounds WHERE event_id = $1 AND round_number = 1`,
       [eventId]
     );
+    if (['mcq', 'idea'].includes(round1Res.rows[0]?.format)) {
+      throw new ConflictError('Use the round activity to respond to this stage.', 'ROUND_ACTIVITY_REQUIRED');
+    }
     const round1Id = round1Res.rows[0]?.id || null;
 
     // 4. Check for existing submission
@@ -363,9 +367,11 @@ export async function createOrUpdateRoundSubmission(
       );
     }
 
+    await assertPrivateEventAccess(client, organisationId, eventId, event.visibility, userId);
+
     // 2. Fetch Round and check round lifecycle
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
       [roundId, eventId, organisationId]
     );
 
@@ -374,6 +380,29 @@ export async function createOrUpdateRoundSubmission(
     }
 
     const round = roundRes.rows[0];
+
+    if (round.format === 'mcq') {
+      throw new ConflictError('Use Start test for this MCQ round.', 'MCQ_SUBMISSION_NOT_ALLOWED');
+    }
+    if (round.format === 'idea') {
+      const fields = round.response_fields || [];
+      const allowed = new Set(fields.map((field) => field.key));
+      if (Object.keys(customFields).some((key) => !allowed.has(key))) {
+        throw new ValidationError('Idea response contains an unknown field.');
+      }
+      for (const field of fields) {
+        const value = customFields[field.key];
+        if (field.required && (typeof value !== 'string' || !value.trim())) {
+          throw new ValidationError(`${field.label} is required.`);
+        }
+        if (value !== undefined && (typeof value !== 'string' || value.length > 2000)) {
+          throw new ValidationError(`${field.label} must be text up to 2000 characters.`);
+        }
+        if (field.type === 'url' && value && !isValidHttpUrl(value)) {
+          throw new ValidationError(`${field.label} must be an HTTP or HTTPS URL.`);
+        }
+      }
+    }
 
     if (round.status === 'completed') {
       throw new ConflictError('Submissions are closed for this completed round.', 'ROUND_CLOSED');
@@ -427,6 +456,9 @@ export async function createOrUpdateRoundSubmission(
       teamId = memberRes.rows[0].team_id;
     }
 
+    const eligibilityTeamId = teamId;
+    if (round.participation_mode === 'individual' && round.format !== 'legacy') teamId = null;
+
     // 5. Server-Enforced Round Eligibility (PRD Section 7, EVT-010)
     // Round 1: Any registered participant is eligible.
     // Round N (N > 1): Must have qualified in previous round (round_number - 1).
@@ -439,10 +471,10 @@ export async function createOrUpdateRoundSubmission(
       if (prevRoundRes.rows.length > 0) {
         const prevRound = prevRoundRes.rows[0];
         let qualCheck;
-        if (teamId) {
+        if (eligibilityTeamId) {
           qualCheck = await client.query(
             `SELECT id, status FROM event_round_advancements WHERE round_id = $1 AND team_id = $2`,
-            [prevRound.id, teamId]
+            [prevRound.id, eligibilityTeamId]
           );
         } else {
           qualCheck = await client.query(
@@ -480,6 +512,9 @@ export async function createOrUpdateRoundSubmission(
     if (existingRes.rows.length > 0) {
       isUpdate = true;
       const existing = existingRes.rows[0];
+      if (teamId && round.format !== 'legacy' && existing.submitter_user_id !== userId) {
+        throw new AuthorizationError('Only the teammate who submitted this response can edit it.', 'TEAM_REPRESENTATIVE_REQUIRED');
+      }
 
       const updateRes = await client.query(
         `
@@ -567,6 +602,17 @@ export async function createOrUpdateRoundSubmission(
  */
 export async function getMyRoundSubmission(organisationId, eventId, roundId, userId) {
   return withTenantTransaction({ organisationId, userId }, async (client) => {
+    const eventRes = await client.query(
+      'SELECT visibility FROM events WHERE id = $1 AND organisation_id = $2',
+      [eventId, organisationId]
+    );
+    if (!eventRes.rows.length) throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
+    await assertPrivateEventAccess(client, organisationId, eventId, eventRes.rows[0].visibility, userId);
+    const roundRes = await client.query(
+      `SELECT format, participation_mode FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      [roundId, eventId, organisationId]
+    );
+    if (!roundRes.rows.length) throw new NotFoundError('Round not found.', 'ROUND_NOT_FOUND');
     const memberRes = await client.query(
       `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
       [eventId, userId]
@@ -575,7 +621,8 @@ export async function getMyRoundSubmission(organisationId, eventId, roundId, use
     let query;
     let params;
 
-    if (memberRes.rows.length > 0) {
+    if (memberRes.rows.length > 0 &&
+      (roundRes.rows[0].participation_mode === 'team' || roundRes.rows[0].format === 'legacy')) {
       const teamId = memberRes.rows[0].team_id;
       query = `
         SELECT s.*, t.name AS team_name, u.full_name AS submitter_name, u.email AS submitter_email

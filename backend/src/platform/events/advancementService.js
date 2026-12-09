@@ -110,6 +110,9 @@ export async function advanceRound(
     }
 
     const round = roundRes.rows[0];
+    if (round.format === 'mcq') {
+      throw new ValidationError('Use MCQ results to advance teams from a test round.');
+    }
 
     // 2. Fetch all submissions for this round
     const subRes = await client.query(

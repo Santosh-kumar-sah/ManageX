@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button, buttonStyles } from '@/components/ui/Button';
@@ -28,6 +28,7 @@ import {
   Mail,
   Key,
   Presentation,
+  Layers,
   ArrowRight,
 } from 'lucide-react';
 import { apiClient, ApiError } from '@/api/client';
@@ -50,8 +51,9 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { FormField } from '@/components/ui/FormField';
 import './publicEvents.css';
+import { loadEventWithParticipantFallback } from './participantEventAccess';
 
-type EventSection = 'about' | 'team' | 'submission' | 'schedule' | 'results';
+type EventSection = 'about' | 'team' | 'submission' | 'rounds' | 'schedule' | 'results';
 
 export function PublicEventDetailPage({
   initialEvent = null,
@@ -124,6 +126,7 @@ export function PublicEventDetailPage({
   // Rounds State (EVT-010 / Phase 4D)
   const [eventRounds, setEventRounds] = useState<EventRound[]>(initialRounds);
   const [isLoadingRounds, setIsLoadingRounds] = useState(false);
+  const [roundsLoaded, setRoundsLoaded] = useState(Boolean(initialEvent) || initialRounds.length > 0);
 
   const [isLoading, setIsLoading] = useState(initialEvent ? false : initialLoading);
   const [isStatusLoading, setIsStatusLoading] = useState(false);
@@ -134,31 +137,36 @@ export function PublicEventDetailPage({
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [activeSection, setActiveSection] = useState<EventSection>('about');
+  const eventRequestId = useRef(0);
 
   // 1. Fetch public event details
   const fetchEventDetails = useCallback(async () => {
     if (!eventId) return;
+    const requestId = ++eventRequestId.current;
 
     try {
       setIsLoading(true);
       setErrorMessage(null);
 
-      const res = await apiClient<{ event: EventItem }>(`/events/${eventId}`);
-      if (res.data?.event) {
-        setEvent(res.data.event);
+      const details = await loadEventWithParticipantFallback(eventId, isAuthenticated);
+      if (requestId !== eventRequestId.current) return;
+      if (details.rounds) setEventRounds(details.rounds);
+      if (details.event) {
+        setEvent(details.event);
       } else {
         setErrorMessage('Event not found or is not publicly accessible.');
       }
     } catch (err) {
+      if (requestId !== eventRequestId.current) return;
       if (err instanceof ApiError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage('Failed to load event details. Please try again.');
       }
     } finally {
-      setIsLoading(false);
+      if (requestId === eventRequestId.current) setIsLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, isAuthenticated]);
 
   // 2. Fetch authenticated user's registration status
   const fetchRegistrationStatus = useCallback(async (orgId: string, evtId: string) => {
@@ -278,10 +286,13 @@ export function PublicEventDetailPage({
     }
   }, []);
 
-  const fetchEventRounds = useCallback(async (evtId: string) => {
+  const fetchEventRounds = useCallback(async (evtId: string, participantOnly = false) => {
     try {
       setIsLoadingRounds(true);
-      const res = await apiClient<{ rounds: EventRound[] }>(`/events/${evtId}/rounds`);
+      setRoundsLoaded(false);
+      const res = await apiClient<{ rounds: EventRound[] }>(
+        participantOnly ? `/events/${evtId}/participant` : `/events/${evtId}/rounds`
+      );
       if (res.data?.rounds) {
         setEventRounds(res.data.rounds);
       }
@@ -289,6 +300,7 @@ export function PublicEventDetailPage({
       // silently handle
     } finally {
       setIsLoadingRounds(false);
+      setRoundsLoaded(true);
     }
   }, []);
 
@@ -303,7 +315,7 @@ export function PublicEventDetailPage({
         fetchTeams(event.organisationId, event.id);
         fetchMyTeam(event.organisationId, event.id);
         fetchMyPendingInvites(event.organisationId, event.id);
-        fetchEventRounds(event.id);
+        fetchEventRounds(event.id, isAuthenticated && (event.visibility === 'private' || event.status !== 'published'));
       }
       fetchMySubmission(event.organisationId, event.id);
       if (event.resultsPublishedAt) {
@@ -315,6 +327,9 @@ export function PublicEventDetailPage({
     event?.id,
     event?.resultsPublishedAt,
     isHackathon,
+    isAuthenticated,
+    event?.visibility,
+    event?.status,
     fetchRegistrationStatus,
     fetchTeams,
     fetchMyTeam,
@@ -358,6 +373,11 @@ export function PublicEventDetailPage({
           fetchMyTeam(event.organisationId, event.id);
           fetchTeams(event.organisationId, event.id);
           fetchMyPendingInvites(event.organisationId, event.id);
+          if (event.visibility === 'private') {
+            setTeamActionSuccess('You are registered. Create or join a team to get started.');
+            setActiveSection('team');
+            void fetchEventRounds(event.id, true);
+          }
         }
         fetchMySubmission(event.organisationId, event.id);
       }
@@ -435,6 +455,7 @@ export function PublicEventDetailPage({
         setNewTeamName('');
         setNewTeamDesc('');
         fetchTeams(event.organisationId, event.id);
+        fetchMyTeam(event.organisationId, event.id);
       }
     } catch (err) {
       if (err instanceof ApiError) {
@@ -717,6 +738,7 @@ export function PublicEventDetailPage({
   const isRegistrationClosed = regClose && now > regClose;
   const isEventOpenForRegistration =
     event?.status === 'published' && !isRegistrationNotYetOpen && !isRegistrationClosed;
+  const canChangeTeam = Boolean(event && !['completed', 'cancelled', 'archived'].includes(event.status));
   const isRegistered = registration?.status === 'registered';
 
   if (isLoading) {
@@ -738,11 +760,22 @@ export function PublicEventDetailPage({
   }
 
   if (errorMessage || !event) {
+    const invitedVisitor = location.search === '?invited=1' && !isAuthenticated;
+    const invitationPath = `${location.pathname}${location.search}`;
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
-        <Alert variant="error" title="Event unavailable">
+        {invitedVisitor ? <Card className="mx-auto max-w-lg text-left">
+          <CardHeader><CardTitle>Join your private hackathon</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-slate-600">Sign in with the email address that received the invitation. If you are new to ManageX, create a participant account and verify your email first. Then register for the hackathon to create or join a team.</p>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/auth/login" state={{ from: { pathname: invitationPath } }} className={buttonStyles({})}>Sign in</Link>
+              <Link to="/auth/register" state={{ from: { pathname: invitationPath } }} className={buttonStyles({ variant: 'outline' })}>Create participant account</Link>
+            </div>
+          </CardContent>
+        </Card> : <Alert variant="error" title="Event unavailable">
           {errorMessage || 'This event could not be found. It may no longer be public.'}
-        </Alert>
+        </Alert>}
         <div className="mt-6">
           <Link to="/events" className={buttonStyles({ variant: 'outline' })}>
               <ArrowLeft className="h-4 w-4" />
@@ -756,12 +789,17 @@ export function PublicEventDetailPage({
   const canSubmitNow = ['published', 'in_progress'].includes(event.status)
     && (!event.submissionOpensAt || now >= new Date(event.submissionOpensAt))
     && (!event.submissionClosesAt || now <= new Date(event.submissionClosesAt));
+  const firstRoundFormat = eventRounds.find((round) => round.roundNumber === 1)?.format || 'legacy';
+  const showGenericSubmission = !isHackathon || (roundsLoaded && firstRoundFormat === 'legacy');
+  const scheduledRounds = eventRounds.filter((round) => !round.format || round.format === 'legacy' || round.format === 'presentation');
   const sections = [
     { id: 'about' as const, label: 'Event details', detail: 'What to expect', icon: Calendar },
     ...(isHackathon ? [{ id: 'team' as const, label: 'Your team', detail: myTeam ? 'Team ready' : isRegistered ? 'Next step' : 'Join first', icon: Users }] : []),
-    ...(isRegistered ? [{ id: 'submission' as const, label: 'Submission', detail: mySubmission ? 'Saved' : canSubmitNow ? 'To do' : 'Unavailable', icon: FileText }] : []),
-    ...(isHackathon && isRegistered && myTeam
-      ? [{ id: 'schedule' as const, label: 'Schedule', detail: eventRounds.length ? 'Your sessions' : 'Awaiting rounds', icon: Presentation }]
+    ...(isRegistered && showGenericSubmission ? [{ id: 'submission' as const, label: 'Submission', detail: mySubmission ? 'Saved' : canSubmitNow ? 'To do' : 'Unavailable', icon: FileText }] : []),
+    ...(isHackathon && isRegistered && eventRounds.some((round) => round.format && round.format !== 'legacy')
+      ? [{ id: 'rounds' as const, label: 'Rounds', detail: 'Your activities', icon: Layers }] : []),
+    ...(isHackathon && isRegistered && myTeam && scheduledRounds.length > 0
+      ? [{ id: 'schedule' as const, label: 'Schedule', detail: 'Your sessions', icon: Presentation }]
       : []),
     ...(event.resultsPublishedAt ? [{ id: 'results' as const, label: 'Results', detail: 'Published', icon: Trophy }] : []),
   ];
@@ -774,6 +812,8 @@ export function PublicEventDetailPage({
         : { title: 'Explore the event', detail: 'Check the schedule and event details while registration is unavailable.', section: null }
     : isHackathon && !myTeam
       ? { title: 'Find your team', detail: 'Create a team, join an open team, or use an invitation code.', section: 'team' as EventSection }
+      : !showGenericSubmission && eventRounds.some((round) => round.format && round.format !== 'legacy')
+        ? { title: 'Check your rounds', detail: 'See the activities and deadlines set by the organiser.', section: 'rounds' as EventSection }
       : !mySubmission && canSubmitNow
         ? { title: 'Prepare your submission', detail: 'Add your project details and links when you are ready.', section: 'submission' as EventSection }
         : mySubmission
@@ -961,12 +1001,14 @@ export function PublicEventDetailPage({
                 <div className="space-y-3 pt-2">
                   <div className="rounded-md bg-slate-50 p-3 text-xs text-slate-600 leading-relaxed border border-border">
                     <p className="font-semibold text-slate-800 mb-1">Sign in to join</p>
-                    Anyone with a verified ManageX account can register for a public event.
+                    {event.visibility === 'private'
+                      ? 'Sign in with the verified email address that received this invitation.'
+                      : 'Anyone with a verified ManageX account can register for a public event.'}
                   </div>
 
                   <Link
                     to="/auth/login"
-                    state={{ from: { pathname: location.pathname } }}
+                    state={{ from: { pathname: `${location.pathname}${location.search}` } }}
                     className={buttonStyles({ className: 'w-full' })}
                   >
                     Sign in to register
@@ -974,7 +1016,7 @@ export function PublicEventDetailPage({
 
                   <div className="text-center text-xs text-slate-500 pt-1">
                     Don't have an account?{' '}
-                    <Link to="/auth/register" className="text-brand-600 hover:underline font-medium">
+                    <Link to="/auth/register" state={{ from: { pathname: `${location.pathname}${location.search}` } }} className="text-brand-600 hover:underline font-medium">
                       Create an account
                     </Link>
                   </div>
@@ -1386,7 +1428,7 @@ export function PublicEventDetailPage({
                         Create a team, join an open team, or use an invitation code.
                       </p>
                     </div>
-                    {isEventOpenForRegistration && (
+                    {canChangeTeam && (
                       <div className="flex items-center gap-2 shrink-0">
                         <Button
                           size="sm"
@@ -1467,7 +1509,7 @@ export function PublicEventDetailPage({
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  disabled={isFull || isJoiningThis || !isEventOpenForRegistration}
+                                  disabled={isFull || isJoiningThis || !canChangeTeam}
                                   isLoading={isJoiningThis}
                                   onClick={() => handleJoinTeam(t.id)}
                                   className="text-xs flex items-center gap-1.5"
@@ -1608,6 +1650,18 @@ export function PublicEventDetailPage({
           )}
           </div>
 
+          <div id="event-section-panel-rounds" role="region" aria-labelledby="event-section-tab-rounds" hidden={selectedSection !== 'rounds'} className="participant-section-panel space-y-4">
+            {isHackathon && isRegistered && eventRounds.filter((round) => round.format && round.format !== 'legacy').map((round) => <Card key={round.id} className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-4"><div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Round {round.roundNumber} · {round.format?.replace('_', ' ')}</p>
+                <h2 className="text-lg font-semibold">{round.name}</h2>
+                <p className="text-sm text-slate-600">{round.description || (round.format === 'mcq' ? 'Complete the screening test when it opens.' : 'Review the task and submit your response.')}</p>
+                <p className="text-xs text-slate-500">{round.status === 'pending' ? 'Not open yet' : round.status === 'completed' ? 'Completed' : 'Open'}</p>
+              </div>
+              <Link to={`/events/${event.id}/rounds/${round.id}`} className={buttonStyles({ variant: 'outline', size: 'sm' })}>Open round</Link></div>
+            </Card>)}
+          </div>
+
           {/* Participant Evaluation Appointments (EVT-009 / Phase 4D) */}
           <div id="event-section-panel-schedule" role="region" aria-labelledby="event-section-tab-schedule" hidden={selectedSection !== 'schedule'} className="participant-section-panel space-y-5">
           {isHackathon && isRegistered && myTeam && (
@@ -1630,13 +1684,13 @@ export function PublicEventDetailPage({
                 <div className="space-y-3">
                   <Skeleton className="h-24 w-full" />
                 </div>
-              ) : eventRounds.length === 0 ? (
+              ) : scheduledRounds.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border bg-surface-subtle p-5 text-sm text-slate-600">
                   The organiser has not published an evaluation round yet. Check back here for your team's schedule.
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {eventRounds.map((round) => (
+                  {scheduledRounds.map((round) => (
                     <ParticipantEvaluationSchedule
                       key={round.id}
                       eventId={event.id}

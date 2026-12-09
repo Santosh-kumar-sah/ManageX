@@ -452,7 +452,7 @@ export async function listJudgeWork(organisationId, eventId, judgeUserId) {
     if (hasGlobalAssignment) {
       subSql = `
         SELECT 
-          s.id, s.event_id, s.team_id, s.title, s.description, s.repository_url, s.demo_url,
+          s.id, s.event_id, s.team_id, s.title, s.description, s.repository_url, s.demo_url, s.custom_fields,
           t.name AS team_name
         FROM event_submissions s
         LEFT JOIN event_teams t ON t.id = s.team_id
@@ -463,7 +463,7 @@ export async function listJudgeWork(organisationId, eventId, judgeUserId) {
     } else {
       subSql = `
         SELECT 
-          s.id, s.event_id, s.team_id, s.title, s.description, s.repository_url, s.demo_url,
+          s.id, s.event_id, s.team_id, s.title, s.description, s.repository_url, s.demo_url, s.custom_fields,
           t.name AS team_name
         FROM event_submissions s
         LEFT JOIN event_teams t ON t.id = s.team_id
@@ -513,6 +513,7 @@ export async function listJudgeWork(organisationId, eventId, judgeUserId) {
       description: sub.description,
       repositoryUrl: sub.repository_url,
       demoUrl: sub.demo_url,
+      customFields: sub.custom_fields || {},
       teamName: sub.team_name,
       scores: scoresBySubId[sub.id] || [],
       isFullyEvaluated:
@@ -1276,6 +1277,9 @@ export async function getRoundResults(
     }
 
     const round = roundRes.rows[0];
+    if (round.format === 'mcq') {
+      throw new ValidationError('Use MCQ results for this test round.');
+    }
     const isPublished = Boolean(round.results_published_at);
 
     // Visibility guard: unpublished scores are forbidden to participants/public (EVT-009, EVT-010)
@@ -1401,6 +1405,9 @@ export async function publishRoundResults(
     }
 
     const round = roundRes.rows[0];
+    if (round.format === 'mcq') {
+      throw new ValidationError('Use MCQ result release for this test round.');
+    }
 
     const updatedRes = await client.query(
       `
@@ -1456,6 +1463,10 @@ export async function unpublishRoundResults(
 
     if (roundRes.rows.length === 0) {
       throw new NotFoundError('Competition round not found.', 'ROUND_NOT_FOUND');
+    }
+
+    if (roundRes.rows[0].format === 'mcq') {
+      throw new ValidationError('Use MCQ result release for this test round.');
     }
 
     await client.query(

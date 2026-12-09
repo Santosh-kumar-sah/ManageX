@@ -202,6 +202,7 @@ export interface JudgeWorkItem {
   description?: string | null;
   repositoryUrl?: string | null;
   demoUrl?: string | null;
+  customFields?: Record<string, unknown>;
   teamName?: string | null;
   scores: Array<{
     criterionId: string;
@@ -241,6 +242,13 @@ export interface EventResultsData {
 
 export type RoundAdvancementRule = 'manual' | 'score_threshold' | 'top_n';
 export type RoundStatus = 'pending' | 'open' | 'judging' | 'completed';
+export type RoundFormat = 'legacy' | 'mcq' | 'idea' | 'project' | 'presentation';
+export interface RoundResponseField {
+  key: string;
+  label: string;
+  type: 'text' | 'url';
+  required: boolean;
+}
 
 export interface EventRound {
   id: string;
@@ -248,6 +256,12 @@ export interface EventRound {
   eventId: string;
   roundNumber: number;
   name: string;
+  format?: RoundFormat;
+  participationMode?: 'individual' | 'team';
+  teamScoreRule?: 'best' | 'average' | 'lowest' | null;
+  mcqDurationMinutes?: number | null;
+  mcqAttemptLimit?: number | null;
+  responseFields?: RoundResponseField[];
   description?: string | null;
   instructions?: string | null;
   submissionOpensAt?: string | null;
