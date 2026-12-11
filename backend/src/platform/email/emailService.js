@@ -50,8 +50,14 @@ function getTransporter() {
  * @returns {Promise<{ delivered: boolean, previewUrl?: string, inMemory?: boolean }>}
  */
 export async function sendEmail({ to, subject, text, html }) {
+  // Tests must never contact a configured external provider or send real email.
+  if (env.NODE_ENV === 'test' && !transporterInstance) {
+    inMemoryTestMailbox.push({ to, subject, text, html: html || text, sentAt: new Date().toISOString() });
+    return { delivered: true, inMemory: true };
+  }
+
   // 1. HTTPS-based Brevo API (bypasses cloud SMTP port blocks on port 443)
-  if (env.BREVO_API_KEY) {
+  if (env.NODE_ENV !== 'test' && env.BREVO_API_KEY) {
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',

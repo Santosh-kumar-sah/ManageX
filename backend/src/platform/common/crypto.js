@@ -90,7 +90,8 @@ function buildAad(envelopeVersion, keyVersion) {
  * @returns {{ keyBuffer: Buffer, keyVersion: string }}
  */
 export function resolveActiveEncryptionKey(options = {}) {
-  const keyRaw = options.key ?? env.TOKEN_ENCRYPTION_KEY;
+  // An explicit null key must fail closed, even when a global key is configured.
+  const keyRaw = Object.hasOwn(options, 'key') ? options.key : env.TOKEN_ENCRYPTION_KEY;
   const versionRaw = options.keyVersion ?? env.TOKEN_ENCRYPTION_KEY_VERSION ?? '1';
 
   if (!keyRaw) {
