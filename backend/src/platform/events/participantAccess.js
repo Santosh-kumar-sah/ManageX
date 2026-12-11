@@ -11,6 +11,11 @@ export async function assertPrivateEventAccess(client, organisationId, eventId, 
      SELECT 1 FROM event_participant_invitations
      WHERE organisation_id = $1 AND event_id = $2
        AND accepted_user_id = $3 AND status = 'accepted'
+     UNION ALL
+     SELECT 1 FROM event_team_invitations i
+     JOIN event_team_members m ON m.team_id = i.team_id AND m.user_id = $3
+     WHERE i.organisation_id = $1 AND i.event_id = $2
+       AND i.invited_user_id = $3 AND i.status = 'accepted'
      LIMIT 1`,
     [organisationId, eventId, userId]
   );
@@ -55,7 +60,15 @@ export async function assertPrivateEventRouteAccess(organisationId, eventId, use
            WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
              AND u.id = $3 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
              AND ((i.status = 'pending' AND i.expires_at > now())
-               OR (i.status = 'accepted' AND i.accepted_user_id = $3))) AS invited
+               OR (i.status = 'accepted' AND i.accepted_user_id = $3)))
+         OR EXISTS (SELECT 1 FROM event_team_invitations i
+           JOIN users u ON lower(u.email) = lower(i.invited_email)
+           WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
+             AND u.id = $3 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+             AND ((i.status = 'pending' AND i.expires_at > now())
+               OR (i.status = 'accepted' AND i.invited_user_id = $3
+                 AND EXISTS (SELECT 1 FROM event_team_members m
+                   WHERE m.team_id = i.team_id AND m.user_id = $3)))) AS invited
        FROM events e WHERE e.organisation_id = $1 AND e.id = $2`,
       [organisationId, eventId, userId || null]
     );

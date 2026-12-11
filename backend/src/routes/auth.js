@@ -22,7 +22,8 @@ import { generateSecureToken, hashToken } from '../platform/auth/tokens.js';
 import { createSession, revokeSession, revokeAllUserSessions, SESSION_COOKIE_NAME } from '../platform/auth/sessionService.js';
 import { sendEmail } from '../platform/email/emailService.js';
 import { createOrganisation } from '../platform/organisations/organisationService.js';
-import { requireAuth } from '../platform/middleware/auth.js';
+import { requireAuth, requireVerifiedUser } from '../platform/middleware/auth.js';
+import { getAcademicProfile, saveAcademicProfile } from '../platform/events/academicProfileService.js';
 import { createRateLimiter } from '../platform/middleware/rateLimiter.js';
 import { CSRF_COOKIE_NAME } from '../platform/middleware/csrf.js';
 import { sendSuccess, sendError } from '../platform/common/responses.js';
@@ -30,6 +31,25 @@ import { ValidationError } from '../platform/common/errors.js';
 import { env } from '../config/env.js';
 
 export const authRouter = Router();
+
+const academicProfileSchema = z.object({
+  institution: z.string().trim().max(200).default(''),
+  course: z.string().trim().max(200).default(''),
+  studyYear: z.string().trim().max(40).default(''),
+}).strict();
+
+authRouter.get('/academic-profile', requireAuth, requireVerifiedUser, async (req, res, next) => {
+  try { return sendSuccess(res, 200, { profile: await getAcademicProfile(req.user.id) }); }
+  catch (error) { next(error); }
+});
+
+authRouter.put('/academic-profile', requireAuth, requireVerifiedUser, async (req, res, next) => {
+  try {
+    const parsed = academicProfileSchema.safeParse(req.body);
+    if (!parsed.success) throw new ValidationError('Check your academic details.', parsed.error.issues);
+    return sendSuccess(res, 200, { profile: await saveAcademicProfile(req.user.id, parsed.data) });
+  } catch (error) { next(error); }
+});
 
 // Rate limiters for sensitive authentication endpoints (AUTH-006)
 const registerLimiter = createRateLimiter({

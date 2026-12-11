@@ -17,6 +17,7 @@ import {
   AuthorizationError,
 } from '../common/errors.js';
 import { getPrivateRegistrationInvitation } from './participantAccess.js';
+import { validateAcademicRequirements, getRequiredAcademicSnapshot } from './academicProfileService.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -45,6 +46,7 @@ function formatEventRow(row) {
     submissionOpensAt: row.submission_opens_at ? row.submission_opens_at.toISOString() : null,
     submissionClosesAt: row.submission_closes_at ? row.submission_closes_at.toISOString() : null,
     participantInstructions: row.participant_instructions,
+    requiredAcademicFields: row.required_academic_fields || [],
     createdById: row.created_by_id,
     createdAt: row.created_at ? row.created_at.toISOString() : null,
     updatedAt: row.updated_at ? row.updated_at.toISOString() : null,
@@ -84,6 +86,7 @@ function formatPublicEventRow(row) {
     capacity: row.capacity,
     teamSizeMin: row.team_size_min,
     teamSizeMax: row.team_size_max,
+    requiredAcademicFields: row.required_academic_fields || [],
     submissionOpensAt: row.submission_opens_at ? row.submission_opens_at.toISOString() : null,
     submissionClosesAt: row.submission_closes_at ? row.submission_closes_at.toISOString() : null,
     createdAt: row.created_at ? row.created_at.toISOString() : null,
@@ -128,6 +131,7 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
     capacity,
     teamSizeMax,
     participantInstructions,
+    requiredAcademicFields = [],
   } = data;
 
   // 1. Validation
@@ -183,6 +187,10 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
   if (teamSizeMax !== undefined && (eventType !== 'hackathon' || !Number.isInteger(teamSizeMax) || teamSizeMax < 1 || teamSizeMax > 100)) {
     throw new ValidationError('Maximum team size must be between 1 and 100 for a hackathon.');
   }
+  validateAcademicRequirements(requiredAcademicFields);
+  if (eventType !== 'hackathon' && requiredAcademicFields.length) {
+    throw new ValidationError('Academic requirements apply to hackathons only.');
+  }
 
   const baseSlug = (customSlug || generateSlug(title)) || 'event';
 
@@ -219,9 +227,10 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
         capacity,
         participant_instructions,
         team_size_max,
+        required_academic_fields,
         created_by_id
       )
-      VALUES ($1, $2, $3, $4, $5, 'draft', $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+      VALUES ($1, $2, $3, $4, $5, 'draft', $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
       RETURNING *
     `;
 
@@ -243,6 +252,7 @@ export async function createEvent(orgId, data, actorId, { ipAddress, userAgent }
       capacity ? Number(capacity) : null,
       participantInstructions ? participantInstructions.trim() : null,
       teamSizeMax ?? 10,
+      requiredAcademicFields,
       actorId,
     ]);
 
@@ -418,6 +428,17 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
     }
 
     const nextTeamSizeMax = updateData.teamSizeMax ?? current.team_size_max;
+    const nextAcademicFields = updateData.requiredAcademicFields !== undefined
+      ? validateAcademicRequirements(updateData.requiredAcademicFields)
+      : current.required_academic_fields || [];
+    if (nextType !== 'hackathon' && nextAcademicFields.length) {
+      throw new ValidationError('Academic requirements apply to hackathons only.');
+    }
+    if (updateData.requiredAcademicFields !== undefined
+      && JSON.stringify(nextAcademicFields) !== JSON.stringify(current.required_academic_fields || [])) {
+      const registrations = await client.query('SELECT 1 FROM event_registrations WHERE event_id = $1 LIMIT 1', [eventId]);
+      if (registrations.rows.length) throw new ConflictError('Academic requirements cannot change after someone has registered.');
+    }
 
     // Validation
     if (nextTitle.length < 2) {
@@ -488,6 +509,7 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
         capacity = $13,
         participant_instructions = $14,
         team_size_max = $15,
+        required_academic_fields = $18,
         updated_at = NOW()
       WHERE id = $16 AND organisation_id = $17
       RETURNING *
@@ -511,6 +533,7 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
       nextTeamSizeMax,
       eventId,
       orgId,
+      nextAcademicFields,
     ]);
 
     const updatedEvent = formatEventRow(res.rows[0]);
@@ -738,6 +761,14 @@ export async function getParticipantEventById(eventId, userId) {
                  AND u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
                  AND ((i.status = 'pending' AND i.expires_at > now())
                    OR (i.status = 'accepted' AND i.accepted_user_id = $1)))
+             OR EXISTS (SELECT 1 FROM event_team_invitations i
+               JOIN users u ON lower(u.email) = lower(i.invited_email)
+               WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
+                 AND u.id = $1 AND u.status = 'active' AND u.email_verified_at IS NOT NULL
+                 AND ((i.status = 'pending' AND i.expires_at > now())
+                   OR (i.status = 'accepted' AND i.invited_user_id = $1
+                     AND EXISTS (SELECT 1 FROM event_team_members m
+                       WHERE m.team_id = i.team_id AND m.user_id = $1))))
            )))`,
       [userId, eventId]
     );
@@ -845,9 +876,18 @@ export async function registerForEvent(
   eventId,
   userId,
   customAnswers = {},
-  { ipAddress, userAgent } = {}
+  { ipAddress, userAgent, academicConfirmed } = {}
 ) {
-  return withTenantTransaction({ organisationId, userId }, async (client) => {
+  return withTenantTransaction({ organisationId, userId }, (client) =>
+    registerForEventInTransaction(client, organisationId, eventId, userId, customAnswers, { ipAddress, userAgent, academicConfirmed })
+  );
+}
+
+/** Also used by team-invitation acceptance so registration and joining commit together. */
+export async function registerForEventInTransaction(
+  client, organisationId, eventId, userId, customAnswers = {},
+  { ipAddress, userAgent, teamInvitationId, academicConfirmed } = {}
+) {
     // 1. Lock the event row for concurrency-safe capacity check
     const eventRes = await client.query(
       `SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
@@ -859,7 +899,22 @@ export async function registerForEvent(
     }
 
     const event = eventRes.rows[0];
-    const privateInvitation = await getPrivateRegistrationInvitation(client, event, userId);
+    let privateInvitation = null;
+    if (event.visibility === 'private' && teamInvitationId) {
+      const teamInviteAccess = await client.query(
+        `SELECT 1 FROM event_team_invitations i
+         JOIN users u ON lower(u.email) = lower(i.invited_email)
+         WHERE i.id = $1 AND i.organisation_id = $2 AND i.event_id = $3
+           AND i.status = 'pending' AND i.expires_at > now()
+           AND u.id = $4 AND u.status = 'active' AND u.email_verified_at IS NOT NULL`,
+        [teamInvitationId, organisationId, eventId, userId]
+      );
+      if (!teamInviteAccess.rows.length) {
+        throw new AuthorizationError('This team invitation is no longer valid.', 'TEAM_INVITATION_REQUIRED');
+      }
+    } else {
+      privateInvitation = await getPrivateRegistrationInvitation(client, event, userId);
+    }
 
     // 2. Event status check: ONLY 'published' allows registrations
     if (event.status !== 'published') {
@@ -886,21 +941,21 @@ export async function registerForEvent(
         'REGISTRATION_CLOSED'
       );
     }
-
     // 4. Check existing registration record for this user
     const existingRes = await client.query(
       `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 FOR UPDATE`,
       [eventId, userId]
     );
 
+    if (existingRes.rows[0]?.status === 'registered') {
+      throw new ConflictError('You are already registered for this event.', 'ALREADY_REGISTERED');
+    }
+    const academicSnapshot = await getRequiredAcademicSnapshot(
+      client, userId, event.required_academic_fields, academicConfirmed
+    );
+
     if (existingRes.rows.length > 0) {
       const existing = existingRes.rows[0];
-      if (existing.status === 'registered') {
-        throw new ConflictError(
-          'You are already registered for this event.',
-          'ALREADY_REGISTERED'
-        );
-      }
 
       // 4b. Capacity check before reactivating
       if (event.capacity) {
@@ -925,11 +980,12 @@ export async function registerForEvent(
             reactivated_at = NOW(),
             withdrawn_at = NULL,
             custom_answers = $1,
+            academic_snapshot = $3,
             updated_at = NOW()
         WHERE id = $2
         RETURNING *
       `,
-        [JSON.stringify(customAnswers || {}), existing.id]
+        [JSON.stringify(customAnswers || {}), existing.id, JSON.stringify(academicSnapshot)]
       );
 
       const reactivated = updateRes.rows[0];
@@ -979,12 +1035,13 @@ export async function registerForEvent(
         user_id,
         status,
         registered_at,
-        custom_answers
+        custom_answers,
+        academic_snapshot
       )
-      VALUES ($1, $2, $3, 'registered', NOW(), $4)
+      VALUES ($1, $2, $3, 'registered', NOW(), $4, $5)
       RETURNING *
     `,
-      [organisationId, eventId, userId, JSON.stringify(customAnswers || {})]
+      [organisationId, eventId, userId, JSON.stringify(customAnswers || {}), JSON.stringify(academicSnapshot)]
     );
 
     const created = insertRes.rows[0];
@@ -1008,7 +1065,6 @@ export async function registerForEvent(
 
     created.participant_instructions = event.participant_instructions;
     return formatRegistrationRow(created);
-  });
 }
 
 /**
@@ -1269,6 +1325,10 @@ export async function getParticipantDashboard(userId) {
           OR EXISTS (SELECT 1 FROM event_participant_invitations i
             WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
               AND i.accepted_user_id = $1 AND i.status = 'accepted')
+          OR EXISTS (SELECT 1 FROM event_team_invitations i
+            JOIN event_team_members m ON m.team_id = i.team_id AND m.user_id = $1
+            WHERE i.organisation_id = e.organisation_id AND i.event_id = e.id
+              AND i.invited_user_id = $1 AND i.status = 'accepted')
         )))
       ORDER BY e.start_at ASC
     `,

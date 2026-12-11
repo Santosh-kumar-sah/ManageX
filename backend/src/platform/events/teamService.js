@@ -13,6 +13,10 @@ import {
 } from '../common/errors.js';
 import { recordAuditEvent } from '../audit/auditService.js';
 import { sendEmail } from '../email/emailService.js';
+import { env } from '../../config/env.js';
+import { registerForEventInTransaction } from './eventService.js';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function slugify(text) {
   return text
@@ -394,7 +398,7 @@ export async function getMyEventTeam(organisationId, eventId, userId) {
 }
 
 /**
- * Invites a registered participant to join a hackathon team (EVT-006, ADR-007).
+ * Invites an email address to join a hackathon team (EVT-006, ADR-007).
  * Invitations expire after 7 days and are single-use.
  */
 export async function inviteTeamMember(
@@ -460,38 +464,17 @@ export async function inviteTeamMember(
       );
     }
 
-    // 3. Find target user by email
+    // 3. An account or event registration is not required to receive an invitation.
     const userRes = await client.query(
-      `SELECT id, email, status FROM users WHERE LOWER(email) = $1`,
+      'SELECT id FROM users WHERE LOWER(email) = $1',
       [normalizedEmail]
     );
+    const targetUserId = userRes.rows[0]?.id || null;
 
-    if (userRes.rows.length === 0) {
-      throw new NotFoundError(
-        'No registered user found with that email. The invitee must create a ManageX account and register for the event first.',
-        'USER_NOT_FOUND'
-      );
-    }
-
-    const targetUser = userRes.rows[0];
-
-    // 4. Target user must be a registered participant of the event (EVT-006)
-    const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
-      [eventId, targetUser.id]
-    );
-
-    if (regRes.rows.length === 0) {
-      throw new ConflictError(
-        'The invitee is not registered for this event. They must register before joining a team.',
-        'PARTICIPANT_NOT_REGISTERED'
-      );
-    }
-
-    // 5. Target user cannot already be in a team for this event
+    // 4. An existing account cannot be invited to a team it already joined.
     const memberCheck = await client.query(
       `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
-      [eventId, targetUser.id]
+      [eventId, targetUserId]
     );
 
     if (memberCheck.rows.length > 0) {
@@ -501,7 +484,7 @@ export async function inviteTeamMember(
       );
     }
 
-    // 6. Check for existing pending invitation
+    // 5. Check for existing pending invitation
     const pendingInviteRes = await client.query(
       `
       SELECT id FROM event_team_invitations
@@ -517,7 +500,7 @@ export async function inviteTeamMember(
       );
     }
 
-    // 7. Generate 32-byte secure token (ADR-007)
+    // 6. Generate 32-byte secure token (ADR-007)
     const rawToken = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
@@ -543,7 +526,7 @@ export async function inviteTeamMember(
         eventId,
         teamId,
         normalizedEmail,
-        targetUser.id,
+        targetUserId,
         tokenHash,
         actorUserId,
         expiresAt.toISOString(),
@@ -552,11 +535,12 @@ export async function inviteTeamMember(
 
     const invitation = insertInviteRes.rows[0];
 
-    // 8. Dispatch notification email
+    // 7. Dispatch notification email with a direct, single-use link.
+    const inviteUrl = `${env.FRONTEND_ORIGIN}/events/${eventId}?invited=1#teamInvite=${rawToken}`;
     await sendEmail({
       to: normalizedEmail,
       subject: `You have been invited to join team "${team.name}" on ManageX`,
-      text: `Hello,\n\nYou have been invited to join team "${team.name}" for ${event.title}.\n\nInvitation Token: ${rawToken}\nThis invitation expires in 7 days.\n\nManageX Team`,
+      text: `Hello,\n\nYou have been invited to join team "${team.name}" for ${event.title}. Open ${inviteUrl} to review and accept. Sign in or create an account with ${normalizedEmail} and verify your email first. Accepting will register you for the hackathon and add you to the team if registration is open and space is available. This invitation expires in 7 days.\n\nManageX Team`,
     });
 
     await recordAuditEvent({
@@ -592,30 +576,35 @@ export async function acceptTeamInvitation(
   eventId,
   token,
   userId,
-  { ipAddress, userAgent } = {}
+  { ipAddress, userAgent, academicConfirmed } = {}
 ) {
   if (!token) {
     throw new ValidationError('Invitation token is required.');
   }
 
-  const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
+  const invitationId = UUID_REGEX.test(token.trim()) ? token.trim() : null;
+  const tokenHash = invitationId ? null : crypto.createHash('sha256').update(token.trim()).digest('hex');
 
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // 1. Fetch user to verify email
-    const userRes = await client.query(`SELECT email FROM users WHERE id = $1`, [userId]);
+    const userRes = await client.query('SELECT email, status, email_verified_at FROM users WHERE id = $1', [userId]);
     if (userRes.rows.length === 0) {
       throw new NotFoundError('User not found.');
     }
     const userEmail = userRes.rows[0].email.toLowerCase();
+    if (userRes.rows[0].status !== 'active' || !userRes.rows[0].email_verified_at) {
+      throw new AuthorizationError('Verify your email before accepting this invitation.', 'EMAIL_VERIFICATION_REQUIRED');
+    }
 
     // 2. Fetch invitation by token_hash
     const inviteRes = await client.query(
       `
       SELECT * FROM event_team_invitations
-      WHERE token_hash = $1 AND event_id = $2 AND organisation_id = $3
+      WHERE (token_hash = $1 OR id = $4::uuid)
+        AND event_id = $2 AND organisation_id = $3
       FOR UPDATE
     `,
-      [tokenHash, eventId, organisationId]
+      [tokenHash, eventId, organisationId, invitationId]
     );
 
     if (inviteRes.rows.length === 0) {
@@ -647,16 +636,17 @@ export async function acceptTeamInvitation(
       );
     }
 
-    // 3. User must be a registered participant in the event
+    // 3. Register at acceptance when necessary. Registration and team joining share
+    // one transaction, so capacity, deadline and team checks cannot leave a half-join.
     const regRes = await client.query(
       `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
       [eventId, userId]
     );
 
     if (regRes.rows.length === 0) {
-      throw new AuthorizationError(
-        'You must register for this event before joining a team.',
-        'REGISTRATION_REQUIRED'
+      await registerForEventInTransaction(
+        client, organisationId, eventId, userId, {},
+        { ipAddress, userAgent, teamInvitationId: invitation.id, academicConfirmed }
       );
     }
 
@@ -674,9 +664,18 @@ export async function acceptTeamInvitation(
     }
 
     // 5. Read the limit before locking the team so joins and limit edits use a consistent lock order.
-    const eventRes = await client.query('SELECT team_size_max FROM events WHERE id = $1 FOR SHARE', [eventId]);
+    const eventRes = await client.query(
+      'SELECT team_size_max, status, event_type FROM events WHERE id = $1 AND organisation_id = $2 FOR SHARE',
+      [eventId, organisationId]
+    );
+    if (!eventRes.rows.length || eventRes.rows[0].event_type !== 'hackathon') {
+      throw new NotFoundError('Hackathon not found.', 'EVENT_NOT_FOUND');
+    }
+    if (['completed', 'cancelled', 'archived'].includes(eventRes.rows[0].status)) {
+      throw new ConflictError('Team membership is closed for this hackathon.', 'EVENT_LOCKED');
+    }
     const teamSizeMax = eventRes.rows[0]?.team_size_max || 10;
-    await client.query(`SELECT id FROM event_teams WHERE id = $1 FOR UPDATE`, [invitation.team_id]);
+    await client.query('SELECT id FROM event_teams WHERE id = $1 FOR UPDATE', [invitation.team_id]);
 
     const countRes = await client.query(
       `SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1`,
@@ -692,8 +691,9 @@ export async function acceptTeamInvitation(
 
     // 6. Update invitation status to accepted
     await client.query(
-      `UPDATE event_team_invitations SET status = 'accepted', accepted_at = NOW() WHERE id = $1`,
-      [invitation.id]
+      `UPDATE event_team_invitations
+       SET status = 'accepted', accepted_at = NOW(), invited_user_id = $2 WHERE id = $1`,
+      [invitation.id, userId]
     );
 
     // 7. Insert member
@@ -892,7 +892,8 @@ export async function rejectTeamInvitation(
     throw new ValidationError('Invitation token is required.');
   }
 
-  const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
+  const invitationId = UUID_REGEX.test(token.trim()) ? token.trim() : null;
+  const tokenHash = invitationId ? null : crypto.createHash('sha256').update(token.trim()).digest('hex');
 
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     const userRes = await client.query(`SELECT email FROM users WHERE id = $1`, [userId]);
@@ -904,10 +905,11 @@ export async function rejectTeamInvitation(
     const inviteRes = await client.query(
       `
       SELECT * FROM event_team_invitations
-      WHERE token_hash = $1 AND event_id = $2 AND organisation_id = $3
+      WHERE (token_hash = $1 OR id = $4::uuid)
+        AND event_id = $2 AND organisation_id = $3
       FOR UPDATE
     `,
-      [tokenHash, eventId, organisationId]
+      [tokenHash, eventId, organisationId, invitationId]
     );
 
     if (inviteRes.rows.length === 0) {

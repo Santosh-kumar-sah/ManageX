@@ -11,6 +11,7 @@ import { withSystemTransaction } from '../database/transaction.js';
 
 import { hashPassword } from '../auth/passwords.js';
 import { createSession, SESSION_COOKIE_NAME } from '../auth/sessionService.js';
+import { getTestMailbox } from '../email/emailService.js';
 
 describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
   const runTag = Date.now();
@@ -238,15 +239,19 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
     inviteToken = res.body.data.invitation.token;
   });
 
-  it('7. EVT-006: Inviting an unregistered user is rejected (409 PARTICIPANT_NOT_REGISTERED)', async () => {
+  it('7. EVT-006: An unregistered user can receive a team invitation', async () => {
     const res = await request(app)
       .post(`/api/v1/organisations/${orgId}/events/${hackathonEventId}/teams/${createdTeamId}/invites`)
       .set('Cookie', [participantACookie, csrfCookie])
       .set('X-CSRF-Token', csrfToken)
       .send({ email: `team6c_unreg_${runTag}@managex.local` });
 
-    assert.equal(res.status, 409);
-    assert.equal(res.body.error.code, 'PARTICIPANT_NOT_REGISTERED');
+    assert.equal(res.status, 201);
+    assert.ok(res.body.data.invitation.token);
+    const registration = await request(app)
+      .get(`/api/v1/organisations/${orgId}/events/${hackathonEventId}/my-registration`)
+      .set('Cookie', [unregCookie, csrfCookie]);
+    assert.equal(registration.body.data.registration, null);
   });
 
   it('8. EVT-006: Invitee accepts valid token and is added to team members', async () => {
@@ -289,6 +294,115 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
 
     assert.equal(res.status, 409);
     assert.equal(res.body.error.code, 'TEAM_MAX_SIZE_REACHED');
+  });
+
+  it('accepts a private team invite after account creation, registering and joining atomically', async () => {
+    const startAt = new Date(Date.now() + 86400000).toISOString();
+    const endAt = new Date(Date.now() + 172800000).toISOString();
+    const privateEventId = await withSystemTransaction(async (client) => {
+      const event = await client.query(
+        `INSERT INTO events (organisation_id, title, slug, event_type, status, visibility,
+          start_at, end_at, timezone, capacity, team_size_min, team_size_max,
+          participant_instructions, created_by_id)
+         VALUES ($1, 'Private team invite', $2, 'hackathon', 'published', 'private',
+           $3, $4, 'UTC', 2, 1, 3, 'Registered participants only', $5)
+         RETURNING id`,
+        [orgId, `private-team-${runTag}`, startAt, endAt, ownerUserId]
+      );
+      return event.rows[0].id;
+    });
+    const eventPath = `/api/v1/organisations/${orgId}/events/${privateEventId}`;
+    const ownerRegistration = await request(app).post(`${eventPath}/register`)
+      .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(ownerRegistration.status, 201);
+    const team = await request(app).post(`${eventPath}/teams`)
+      .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken)
+      .send({ name: `Private team ${runTag}` });
+    assert.equal(team.status, 201);
+    const teamId = team.body.data.team.id;
+    const newEmail = `team6c_new_${runTag}@managex.local`;
+    const invite = await request(app).post(`${eventPath}/teams/${teamId}/invites`)
+      .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken)
+      .send({ email: newEmail });
+    assert.equal(invite.status, 201);
+    const token = invite.body.data.invitation.token;
+    assert.ok(getTestMailbox().some((mail) => mail.to === newEmail &&
+      mail.text.includes(`?invited=1#teamInvite=${token}`)));
+    const sentInvites = await request(app).get(`${eventPath}/teams/${teamId}/invites`)
+      .set('Cookie', [ownerCookie, csrfCookie]);
+    assert.equal(sentInvites.status, 200);
+    assert.equal(sentInvites.body.data.invitations[0].invitedEmail, newEmail);
+    const outsiderRead = await request(app).get(`/api/v1/events/${privateEventId}/participant`)
+      .set('Cookie', [unregCookie, csrfCookie]);
+    assert.equal(outsiderRead.status, 404);
+    const wrongEmail = await request(app).post(`${eventPath}/team-invites/${token}/accept`)
+      .set('Cookie', [unregCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(wrongEmail.status, 403);
+
+    const newUser = await withSystemTransaction(async (client) => {
+      const result = await client.query(
+        `INSERT INTO users (full_name, email, password_hash, status, email_verified_at)
+         VALUES ('New teammate', $1, 'unused', 'active', now()) RETURNING id`, [newEmail]
+      );
+      return result.rows[0].id;
+    });
+    const newSession = await createSession({ userId: newUser });
+    const newCookie = `${SESSION_COOKIE_NAME}=${newSession.rawToken}`;
+    const preview = await request(app).get(`/api/v1/events/${privateEventId}/participant`)
+      .set('Cookie', [newCookie, csrfCookie]);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.data.event.participantInstructions, null);
+    const beforeRegistration = await request(app).get(`${eventPath}/my-registration`)
+      .set('Cookie', [newCookie, csrfCookie]);
+    assert.equal(beforeRegistration.body.data.registration, null);
+    const pending = await request(app).get(`${eventPath}/my-team-invitations`)
+      .set('Cookie', [newCookie, csrfCookie]);
+    assert.equal(pending.status, 200);
+    assert.equal(pending.body.data.invitations[0].teamId, teamId);
+    const pendingInvitationId = pending.body.data.invitations[0].id;
+    const directRegistration = await request(app).post(`${eventPath}/register`)
+      .set('Cookie', [newCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(directRegistration.status, 403);
+    const accepted = await request(app).post(`${eventPath}/team-invites/${pendingInvitationId}/accept`)
+      .set('Cookie', [newCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(accepted.status, 200);
+    const registration = await request(app).get(`${eventPath}/my-registration`)
+      .set('Cookie', [newCookie, csrfCookie]);
+    assert.equal(registration.body.data.registration.status, 'registered');
+    const myTeam = await request(app).get(`${eventPath}/my-team`)
+      .set('Cookie', [newCookie, csrfCookie]);
+    assert.equal(myTeam.body.data.team.id, teamId);
+    const replay = await request(app).post(`${eventPath}/team-invites/${token}/accept`)
+      .set('Cookie', [newCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(replay.status, 409);
+
+    const secondInvite = await request(app).post(`${eventPath}/teams/${teamId}/invites`)
+      .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken)
+      .send({ email: `team6c_unreg_${runTag}@managex.local` });
+    assert.equal(secondInvite.status, 201);
+    const fullEvent = await request(app)
+      .post(`${eventPath}/team-invites/${secondInvite.body.data.invitation.invitationId}/accept`)
+      .set('Cookie', [unregCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(fullEvent.status, 409);
+    assert.equal(fullEvent.body.error.code, 'EVENT_CAPACITY_FULL');
+    const stillUnregistered = await request(app).get(`${eventPath}/my-registration`)
+      .set('Cookie', [unregCookie, csrfCookie]);
+    assert.equal(stillUnregistered.body.data.registration, null);
+    const revoked = await request(app)
+      .delete(`${eventPath}/teams/${teamId}/invites/${secondInvite.body.data.invitation.invitationId}`)
+      .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken);
+    assert.equal(revoked.status, 200);
+    const revokedRead = await request(app).get(`/api/v1/events/${privateEventId}/participant`)
+      .set('Cookie', [unregCookie, csrfCookie]);
+    assert.equal(revokedRead.status, 404);
+    const declineInvite = await request(app).post(`${eventPath}/teams/${teamId}/invites`)
+      .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken)
+      .send({ email: `team6c_unreg_${runTag}@managex.local` });
+    assert.equal(declineInvite.status, 201);
+    const declined = await request(app)
+      .post(`${eventPath}/team-invites/${declineInvite.body.data.invitation.invitationId}/reject`)
+      .set('Cookie', [unregCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
+    assert.equal(declined.status, 200);
   });
 
   it('EVT-006: organiser cannot reduce the limit below the size of an existing team', async () => {

@@ -35,6 +35,10 @@ import {
   getMyEventTeam,
   inviteTeamMember,
   acceptTeamInvitation,
+  listTeamInvitations,
+  revokeTeamInvitation,
+  getMyTeamInvitations,
+  rejectTeamInvitation,
   leaveEventTeam,
   removeTeamMember,
 } from '../platform/events/teamService.js';
@@ -129,6 +133,7 @@ import {
   revokeExternalParticipantInvitation,
 } from '../platform/events/participantInvitationService.js';
 import { assertPrivateEventRouteAccess } from '../platform/events/participantAccess.js';
+import { ACADEMIC_FIELDS } from '../platform/events/academicProfileService.js';
 import { sendSuccess } from '../platform/common/responses.js';
 import { ValidationError, NotFoundError } from '../platform/common/errors.js';
 
@@ -152,6 +157,7 @@ const createEventSchema = z.object({
   registrationClosesAt: z.string().datetime().optional().nullable(),
   capacity: z.number().int().positive('Capacity must be a positive integer').optional().nullable(),
   teamSizeMax: z.number().int().min(1).max(100).optional(),
+  requiredAcademicFields: z.array(z.enum(ACADEMIC_FIELDS)).max(3).optional(),
   participantInstructions: z.string().trim().optional(),
 });
 
@@ -252,6 +258,11 @@ eventsRouter.post(
 eventsRouter.use('/:eventId', async (req, res, next) => {
   if (!z.string().uuid().safeParse(req.params.eventId).success ||
       !z.string().uuid().safeParse(req.params.orgId).success) return next();
+  // Acceptance/rejection validates the single-use invitation and email itself.
+  // Let expired or revoked links reach that check for a specific error message.
+  if (req.method === 'POST' && /^\/[^/]+\/team-invites\/[^/]+\/(accept|reject)$/.test(req.path)) {
+    return next();
+  }
   try {
     await assertPrivateEventRouteAccess(req.params.orgId, req.params.eventId, req.user?.id);
     next();
@@ -361,6 +372,7 @@ eventsRouter.patch(
 // -----------------------------------------------------------------------------
 const registerSchema = z.object({
   customAnswers: z.record(z.unknown()).optional().default({}),
+  academicConfirmed: z.boolean().optional(),
 });
 
 eventsRouter.post(
@@ -381,7 +393,7 @@ eventsRouter.post(
         req.params.eventId,
         req.user.id,
         parseResult.data.customAnswers,
-        { ipAddress: req.ip, userAgent: req.headers['user-agent'] }
+        { ipAddress: req.ip, userAgent: req.headers['user-agent'], academicConfirmed: parseResult.data.academicConfirmed }
       );
 
       return sendSuccess(res, 201, { registration });
@@ -643,6 +655,35 @@ eventsRouter.post(
   }
 );
 
+eventsRouter.get('/:eventId/teams/:teamId/invites', requireAuth, requireVerifiedUser,
+  resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+    try {
+      const invitations = await listTeamInvitations(
+        req.organisation.id, req.params.eventId, req.params.teamId, req.user.id
+      );
+      return sendSuccess(res, 200, { invitations });
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.delete('/:eventId/teams/:teamId/invites/:invitationId', requireAuth, requireVerifiedUser,
+  resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+    try {
+      const result = await revokeTeamInvitation(
+        req.organisation.id, req.params.eventId, req.params.teamId, req.params.invitationId,
+        req.user.id, { ipAddress: req.ip, userAgent: req.headers['user-agent'] }
+      );
+      return sendSuccess(res, 200, result);
+    } catch (error) { next(error); }
+  });
+
+eventsRouter.get('/:eventId/my-team-invitations', requireAuth, requireVerifiedUser,
+  resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+    try {
+      const invitations = await getMyTeamInvitations(req.organisation.id, req.params.eventId, req.user.id);
+      return sendSuccess(res, 200, { invitations });
+    } catch (error) { next(error); }
+  });
+
 eventsRouter.post(
   '/:eventId/team-invites/:token/accept',
   requireAuth,
@@ -651,12 +692,13 @@ eventsRouter.post(
   requireModuleEntitlement('events'),
   async (req, res, next) => {
     try {
+      const academicConfirmed = req.body?.academicConfirmed === true;
       const result = await acceptTeamInvitation(
         req.organisation.id,
         req.params.eventId,
         req.params.token,
         req.user.id,
-        { ipAddress: req.ip, userAgent: req.headers['user-agent'] }
+        { ipAddress: req.ip, userAgent: req.headers['user-agent'], academicConfirmed }
       );
 
       return sendSuccess(res, 200, result);
@@ -665,6 +707,17 @@ eventsRouter.post(
     }
   }
 );
+
+eventsRouter.post('/:eventId/team-invites/:token/reject', requireAuth, requireVerifiedUser,
+  resolveOrgContext, requireModuleEntitlement('events'), async (req, res, next) => {
+    try {
+      const result = await rejectTeamInvitation(
+        req.organisation.id, req.params.eventId, req.params.token, req.user.id,
+        { ipAddress: req.ip, userAgent: req.headers['user-agent'] }
+      );
+      return sendSuccess(res, 200, result);
+    } catch (error) { next(error); }
+  });
 
 eventsRouter.post(
   '/:eventId/teams/:teamId/leave',
