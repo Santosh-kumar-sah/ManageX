@@ -46,6 +46,8 @@ function formatEventRow(row) {
     submissionOpensAt: row.submission_opens_at ? row.submission_opens_at.toISOString() : null,
     submissionClosesAt: row.submission_closes_at ? row.submission_closes_at.toISOString() : null,
     participantInstructions: row.participant_instructions,
+    supportContactEmail: row.support_contact_email || null,
+    hasOrganiserContact: Boolean(row.support_contact_email),
     requiredAcademicFields: row.required_academic_fields || [],
     createdById: row.created_by_id,
     createdAt: row.created_at ? row.created_at.toISOString() : null,
@@ -64,7 +66,7 @@ function formatEventRow(row) {
  * Public response allowlist serialization (EVT-003, ADR-020).
  * Excludes internal creator metadata and private participant instructions.
  */
-function formatPublicEventRow(row) {
+export function formatPublicEventRow(row) {
   if (!row) return null;
   return {
     id: row.id,
@@ -84,6 +86,7 @@ function formatPublicEventRow(row) {
     registrationOpensAt: row.registration_opens_at ? row.registration_opens_at.toISOString() : null,
     registrationClosesAt: row.registration_closes_at ? row.registration_closes_at.toISOString() : null,
     capacity: row.capacity,
+    hasOrganiserContact: Boolean(row.support_contact_email),
     teamSizeMin: row.team_size_min,
     teamSizeMax: row.team_size_max,
     requiredAcademicFields: row.required_academic_fields || [],
@@ -411,6 +414,9 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
     const nextLocation = updateData.location !== undefined ? updateData.location?.trim() : current.location;
     const nextVirtualUrl = updateData.virtualUrl !== undefined ? updateData.virtualUrl?.trim() : current.virtual_url;
     const nextInstructions = updateData.participantInstructions !== undefined ? updateData.participantInstructions?.trim() : current.participant_instructions;
+    const nextSupportContactEmail = updateData.supportContactEmail !== undefined
+      ? updateData.supportContactEmail.trim().toLowerCase() || null
+      : current.support_contact_email;
 
     let nextRegOpen = current.registration_opens_at ? new Date(current.registration_opens_at) : null;
     if (updateData.registrationOpensAt !== undefined) {
@@ -510,6 +516,7 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
         participant_instructions = $14,
         team_size_max = $15,
         required_academic_fields = $18,
+        support_contact_email = $19,
         updated_at = NOW()
       WHERE id = $16 AND organisation_id = $17
       RETURNING *
@@ -534,6 +541,7 @@ export async function updateEvent(orgId, eventId, updateData, actorId, { ipAddre
       eventId,
       orgId,
       nextAcademicFields,
+      nextSupportContactEmail,
     ]);
 
     const updatedEvent = formatEventRow(res.rows[0]);

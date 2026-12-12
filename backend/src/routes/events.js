@@ -161,7 +161,9 @@ const createEventSchema = z.object({
   participantInstructions: z.string().trim().optional(),
 });
 
-const updateEventSchema = createEventSchema.partial();
+const updateEventSchema = createEventSchema.partial().extend({
+  supportContactEmail: z.union([z.string().trim().email().max(254), z.literal('')]).optional(),
+});
 
 const statusTransitionSchema = z.object({
   status: z.enum([
