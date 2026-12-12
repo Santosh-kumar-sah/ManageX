@@ -52,32 +52,6 @@ ManageX is architected under strict zero-trust security standards:
 | **Integrations** | Google Calendar & Meet API (OAuth 2.0), Brevo HTTPS Email API, OpenRouter AI Gateway |
 | **Live Deployments** | Frontend on Netlify (`https://elaborate-tanuki-c70edd.netlify.app`), Backend on Render, Database on Neon |
 
----
-
-## 📁 Repository Layout
-
-```text
-manageX/
-|-- backend/                 Express API and domain services (ES Modules)
-|   |-- src/
-|   |   |-- platform/        Events, meetings, projects, auth, email, and integrations
-|   |   |-- routes/          HTTP controllers with Zod schema validation
-|   |   `-- config/          Environment schema and database pool configuration
-|-- frontend/                React 18 + Vite TypeScript application
-|   |-- src/
-|   |   |-- pages/           Workspace, evaluation, and public portal views
-|   |   |-- components/      Accessible shared UI primitives (Tailwind CSS)
-|   |   `-- api/             Authenticated API client and context providers
-|-- database/
-|   |-- migrations/          Version-controlled idempotent SQL migrations
-|   |-- migrate.js           Transactional database migration runner
-|   `-- seed-demo-users.js   Local demo seed data
-|-- docker-compose.yml       Local PostgreSQL and environment service runner
-|-- netlify.toml             Production reverse-proxy and deployment configuration
-`-- AGENTS.md                Permanent architecture guidelines and security rules
-```
-
----
 
 ## 🚀 Quick Start
 
