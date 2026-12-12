@@ -61,8 +61,9 @@ export function csrfMiddleware(req, res, next) {
     return next();
   }
 
-  // If request has no session cookie, CSRF check is not applicable (e.g. unauthenticated)
-  if (!req.cookies?.['managex_session']) {
+  // Public support messages still need the bootstrap CSRF token to limit cross-site abuse.
+  const publicSupportRequest = req.path === '/api/v1/support/requests';
+  if (!req.cookies?.['managex_session'] && !publicSupportRequest) {
     return next();
   }
 

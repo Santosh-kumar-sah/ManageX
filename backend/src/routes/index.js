@@ -7,6 +7,7 @@ import { invitationsRouter } from './invitations.js';
 import { publicEventsRouter } from './events.js';
 import { platformRouter } from './platform.js';
 import { globalIntegrationsRouter } from './integrations.js';
+import { supportRouter } from './support.js';
 
 export const apiV1Router = Router();
 
@@ -18,3 +19,4 @@ apiV1Router.use('/invitations', invitationsRouter);
 apiV1Router.use('/events', publicEventsRouter);
 apiV1Router.use('/platform', platformRouter);
 apiV1Router.use('/integrations', globalIntegrationsRouter);
+apiV1Router.use('/support', supportRouter);

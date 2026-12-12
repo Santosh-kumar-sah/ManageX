@@ -21,6 +21,7 @@ export const envSchema = z
     BREVO_API_KEY: z.string().optional(),
     BREVO_SENDER_EMAIL: z.string().optional(),
     EMAIL_FROM: z.string().default('ManageX <notifications@managex.local>'),
+    SUPPORT_INBOX_EMAIL: z.string().email().optional(),
 
     // Google OAuth 2.0 Integration (Phase 1B — Optional during development)
     GOOGLE_CLIENT_ID: z.string().min(1, 'GOOGLE_CLIENT_ID must not be empty if provided').optional(),
