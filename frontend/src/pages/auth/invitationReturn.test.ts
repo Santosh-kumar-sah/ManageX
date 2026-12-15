@@ -20,6 +20,14 @@ describe('private invitation return path', () => {
     expect(takeInvitationReturn()).toBeNull();
   });
 
+  it('preserves a single-use team invitation link through account verification', () => {
+    const teamPath = `${path}#teamInvite=${'a'.repeat(64)}`;
+    saveInvitationReturn(teamPath);
+    expect(takeInvitationReturn()).toBe(teamPath);
+    saveInvitationReturn(`${path}#teamInvite=bad-token`);
+    expect(takeInvitationReturn()).toBeNull();
+  });
+
   it('rejects external redirects and expired event links', () => {
     saveInvitationReturn('https://outside.example/login');
     expect(takeInvitationReturn()).toBeNull();

@@ -70,6 +70,7 @@ export function CreateEventDialog({
   const [virtualUrl, setVirtualUrl] = useState('');
   const [capacity, setCapacity] = useState<string>('');
   const [teamSizeMax, setTeamSizeMax] = useState('');
+  const [requiredAcademicFields, setRequiredAcademicFields] = useState<Array<'institution' | 'course' | 'studyYear'>>([]);
   const [registrationOpensAt, setRegistrationOpensAt] = useState('');
   const [registrationClosesAt, setRegistrationClosesAt] = useState('');
   const [participantInstructions, setParticipantInstructions] = useState('');
@@ -162,6 +163,7 @@ export function CreateEventDialog({
         registrationClosesAt: regCloseDate ? regCloseDate.toISOString() : undefined,
         capacity: capacity ? parseInt(capacity, 10) : undefined,
         teamSizeMax: eventType === 'hackathon' ? Number(teamSizeMax) : undefined,
+        requiredAcademicFields: eventType === 'hackathon' ? requiredAcademicFields : [],
         participantInstructions: participantInstructions.trim()
           ? participantInstructions.trim()
           : undefined,
@@ -262,6 +264,20 @@ export function CreateEventDialog({
             />
             <p className="mt-1 text-xs text-slate-600">Participants will see this limit when forming teams. You can change it later if no existing team exceeds the new limit.</p>
           </div>
+        )}
+
+        {eventType === 'hackathon' && (
+          <fieldset className="rounded-lg border border-slate-200 p-4">
+            <legend className="px-1 text-sm font-semibold text-slate-800">Academic details for registration</legend>
+            <p className="mb-3 text-sm text-slate-600">Choose only the details participants must confirm before joining. Leave all unchecked for an open registration form.</p>
+            {([['institution', 'Institution'], ['course', 'Course or programme'], ['studyYear', 'Year of study']] as const).map(([field, label]) => (
+              <label key={field} className="mr-5 inline-flex items-center gap-2 text-sm text-slate-800">
+                <input type="checkbox" checked={requiredAcademicFields.includes(field)} disabled={isSubmitting}
+                  onChange={(event) => setRequiredAcademicFields((current) => event.target.checked ? [...current, field] : current.filter((item) => item !== field))} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

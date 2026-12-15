@@ -32,6 +32,9 @@ import { PlatformOrganisationsPage } from '@/pages/platform/PlatformOrganisation
 import { PlatformModulesPage } from '@/pages/platform/PlatformModulesPage';
 import { PlatformAuditLogsPage } from '@/pages/platform/PlatformAuditLogsPage';
 import { NotFoundPage } from '@/pages/edge/ErrorPages';
+import { HelpCenterPage } from '@/pages/help/HelpCenterPage';
+import { PlatformSupportPage } from '@/pages/help/PlatformSupportPage';
+import { EventContactPage } from '@/pages/help/EventContactPage';
 
 // Load the heavier tools once a member actually opens their route.
 const EventsPage = lazy(() => import('@/pages/workspace/events/EventsPage').then(m => ({ default: m.EventsPage })));
@@ -50,6 +53,9 @@ export function App() {
       {/* Event Portal Routes */}
       <Route element={<EventPortalLayout />}>
         <Route path="/events" element={<EventsPortalHomePage />} />
+        <Route path="/events/help" element={<HelpCenterPage />} />
+        <Route path="/events/help/contact" element={<PlatformSupportPage />} />
+        <Route path="/events/:eventId/contact" element={<EventContactPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/events/dashboard" element={<StudentDashboardPage />} />
           <Route path="/events/:eventId/rounds/:roundId" element={<RoundActivityPage />} />
@@ -62,6 +68,8 @@ export function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/modules" element={<ModulesPage />} />
         <Route path="/security" element={<SecurityPage />} />
+        <Route path="/help" element={<HelpCenterPage />} />
+        <Route path="/help/contact" element={<PlatformSupportPage />} />
         <Route path="/auth/login" element={<LoginPage />} />
         <Route path="/auth/register" element={<RegisterPage />} />
         <Route path="/auth/verify-email" element={<VerifyEmailPage />} />
@@ -76,6 +84,8 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route path="/app" element={<WorkspaceLayout />}>
           <Route index element={<WorkspaceOverviewPage />} />
+          <Route path="help" element={<HelpCenterPage />} />
+          <Route path="help/contact" element={<PlatformSupportPage />} />
           <Route path="organisations" element={<OrganisationsPage />} />
           <Route path="judge/evaluations" element={<JudgeWorkspacePage />} />
           <Route path="judge/evaluations/:orgId/:eventId/:roundId" element={<JudgeWorkspacePage />} />

@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Building2, CalendarDays, ChevronDown, ExternalLink, Grid2X2, LayoutDashboard, LogOut, Menu,
+  Building2, CalendarDays, ChevronDown, ExternalLink, Grid2X2, HelpCircle, LayoutDashboard, LogOut, Menu,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, Shield, ShieldCheck, Trophy, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
@@ -132,6 +132,7 @@ export function WorkspaceLayout() {
   }
   const currentPage = pathname === '/app' ? 'Overview'
     : moduleInfo?.name
+      || (pathname.startsWith('/app/help') ? 'Help' : undefined)
       || (pathname.startsWith('/app/judge') ? 'Judge workspace' : settingsLinks.find(item => pathname.startsWith(item.href))?.label)
       || (pathname === '/app/organisations' ? 'All organisations' : 'Workspace');
 
@@ -194,6 +195,7 @@ export function WorkspaceLayout() {
               items={[{ label: 'Public events', href: '/events', icon: CalendarDays, external: true }]} />}
             <NavigationGroup pathname={pathname} onNavigate={closeMenu} title="Organisation" items={settingsLinks} />
             {activeOrg && <NavigationGroup pathname={pathname} onNavigate={closeMenu} items={[{ label: 'All organisations', href: '/app/organisations', icon: Building2 }]} />}
+            <NavigationGroup pathname={pathname} onNavigate={closeMenu} title="Support" items={[{ label: 'Help Centre', href: '/app/help', icon: HelpCircle }]} />
             {user?.isPlatformAdmin && <NavigationGroup pathname={pathname} onNavigate={closeMenu} title="Platform"
               items={[{ label: 'Platform administration', href: '/platform', icon: ShieldCheck }]} />}
           </nav>

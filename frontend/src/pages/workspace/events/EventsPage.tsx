@@ -20,24 +20,13 @@ import {
 } from 'lucide-react';
 import { apiClient, ApiError } from '@/api/client';
 import { useOrg } from '@/api/OrgContext';
+import { formatEventDateTime } from '@/lib/eventDates';
 import {
   EventItem,
   EVENT_STATUS_LABELS,
   EVENT_STATUS_VARIANTS,
 } from '@/types/events';
 import { CreateEventDialog } from './CreateEventDialog';
-
-function formatEventDate(isoString: string, timezone: string) {
-  try {
-    const date = new Date(isoString);
-    return new Intl.DateTimeFormat('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit',
-      timeZone: timezone, timeZoneName: 'short',
-    }).format(date);
-  } catch {
-    return new Date(isoString).toLocaleString();
-  }
-}
 
 export function EventListCard({ evt, orgId }: { evt: EventItem; orgId: string | undefined }) {
   return (
@@ -52,7 +41,7 @@ export function EventListCard({ evt, orgId }: { evt: EventItem; orgId: string | 
         <Badge className="mx-event-card-status" variant={EVENT_STATUS_VARIANTS[evt.status]}>{EVENT_STATUS_LABELS[evt.status]}</Badge>
         <div className="mx-event-card-footer">
           <div className="mx-event-list-logistics">
-            <div><Clock aria-hidden="true" /><span><small>Starts</small><time dateTime={evt.startAt}>{formatEventDate(evt.startAt, evt.timezone)}</time></span></div>
+            <div><Clock aria-hidden="true" /><span><small>Starts</small><time dateTime={evt.startAt}>{formatEventDateTime(evt.startAt, evt.timezone)}</time></span></div>
             <div>
               {evt.locationType === 'in_person' ? <MapPin aria-hidden="true" /> : <Globe aria-hidden="true" />}
               <span><small>Location</small>{evt.locationType === 'virtual' ? 'Online' : evt.location || 'Venue to be confirmed'}{evt.locationType === 'hybrid' && ' · Hybrid'}</span>

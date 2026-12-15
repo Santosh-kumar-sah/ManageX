@@ -12,6 +12,7 @@ const publicLinks = [
   { label: 'Product', to: '/modules' },
   { label: 'Events', to: '/events' },
   { label: 'Security & privacy', to: '/security' },
+  { label: 'Help', to: '/help' },
 ];
 
 function PublicHeader() {
@@ -131,6 +132,7 @@ export function PublicLayout() {
           <nav aria-label="Account and privacy links">
             <Link to="/events">Browse public events</Link>
             <Link to="/security">Security &amp; privacy</Link>
+            <Link to="/help">Help Centre</Link>
             <Link to="/auth/register">Create account</Link>
             <Link to="/app">Open workspace</Link>
           </nav>

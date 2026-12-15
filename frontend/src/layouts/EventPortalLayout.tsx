@@ -65,6 +65,7 @@ export function EventPortalLayout() {
               <NavLink to="/events" end onClick={closeMenu} className={navClass}>Browse events</NavLink>
               {isAuthenticated && <NavLink to="/events/dashboard" onClick={closeMenu} className={navClass}>My events</NavLink>}
               <Link to="/" onClick={closeMenu} className={navItem}>ManageX home</Link>
+              <NavLink to="/events/help" onClick={closeMenu} className={navClass}>Help</NavLink>
             </nav>
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 lg:border-0 lg:pt-0">
               {isAuthenticated && user ? (
@@ -104,6 +105,7 @@ export function EventPortalLayout() {
             <Link to="/events" className="hover:text-brand-700">Browse events</Link>
             {isAuthenticated && <Link to="/events/dashboard" className="hover:text-brand-700">My events</Link>}
             <Link to="/" className="hover:text-brand-700">ManageX home</Link>
+            <Link to="/events/help" className="hover:text-brand-700">Help</Link>
           </nav>
         </div>
       </footer>

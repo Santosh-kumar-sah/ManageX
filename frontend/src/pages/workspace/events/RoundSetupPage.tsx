@@ -40,6 +40,7 @@ export function RoundSetupPage() {
   const [manualSelections, setManualSelections] = useState<Record<string, boolean>>({});
   const [previewAnswers, setPreviewAnswers] = useState<Record<number, number>>({});
   const [previewSubmitted, setPreviewSubmitted] = useState(false);
+  const [showQuestionPreview, setShowQuestionPreview] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -119,11 +120,18 @@ export function RoundSetupPage() {
     !round.resultsPublishedAt && !resultsEverPublished;
   const unsavedQuestions = round.format === 'mcq' && JSON.stringify(questions) !== JSON.stringify(savedQuestions);
   const teamIds = [...new Set(results.filter((item) => item.submittedAt).map((item) => item.teamId))];
+  const completedResults = results.filter((item) => Boolean(item.submittedAt));
+  const scorePercents = completedResults.flatMap((item) =>
+    typeof item.score === 'number' && typeof item.maxScore === 'number' && item.maxScore > 0
+      ? [(item.score / item.maxScore) * 100] : []);
+  const averagePercent = scorePercents.length
+    ? Math.round(scorePercents.reduce((sum, percent) => sum + percent, 0) / scorePercents.length)
+    : null;
 
   return <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
     <Link to={back} className="inline-flex items-center gap-2 text-sm text-brand-700"><ArrowLeft size={16} /> Back to event</Link>
     <header className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Round {round.roundNumber} · {round.format || 'legacy'}</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Round {round.roundNumber} · {round.format === 'legacy' || !round.format ? 'Judged round' : round.format === 'mcq' ? 'MCQ test' : round.format}</p>
       <h1 className="text-3xl font-bold text-slate-900">{round.name}</h1>
       <p className="text-slate-600">Set up what participants will do, review it, then open the round.</p>
     </header>
@@ -144,6 +152,51 @@ export function RoundSetupPage() {
     {unsavedQuestions && <Alert variant="info">Save your question changes before opening the round.</Alert>}
 
     {round.format === 'mcq' && <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-xl font-semibold text-slate-900">Test overview</h2>
+          <p className="text-sm text-slate-600">Review attempts, questions and the participant experience.</p></div>
+        <Button type="button" variant="outline" aria-expanded={showQuestionPreview}
+          aria-controls="mcq-question-preview" onClick={() => setShowQuestionPreview((open) => !open)}>
+          {showQuestionPreview ? 'Hide question preview' : 'Preview questions'}
+        </Button>
+      </div>
+      {canViewResults && <Card><CardHeader><CardTitle>Attempts and results</CardTitle></CardHeader><CardContent className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-lg border bg-slate-50 p-3"><p className="text-xs text-slate-600">Completed attempts</p><p className="text-2xl font-semibold">{completedResults.length}</p></div>
+          <div className="rounded-lg border bg-slate-50 p-3"><p className="text-xs text-slate-600">In progress</p><p className="text-2xl font-semibold">{results.length - completedResults.length}</p></div>
+          <div className="rounded-lg border bg-slate-50 p-3"><p className="text-xs text-slate-600">Average score</p><p className="text-2xl font-semibold">{averagePercent === null ? '—' : `${averagePercent}%`}</p></div>
+        </div>
+        <p className="text-sm text-slate-600">{round.resultsPublishedAt ? 'Results are visible to participants.' : 'Results are visible only to organisers until you release them.'}</p>
+        {results.length === 0 ? <p className="text-sm text-slate-600">No attempts yet.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Participant</th><th className="p-2">Team</th><th className="p-2">Attempt</th><th className="p-2">Score</th></tr></thead><tbody>{results.map((item) => <tr key={item.id} className="border-t"><td className="p-2">{item.participantName}</td><td className="p-2">{item.teamName || '—'}</td><td className="p-2">{item.attemptNumber}</td><td className="p-2">{item.submittedAt ? `${item.score} / ${item.maxScore}` : 'In progress'}</td></tr>)}</tbody></table></div>}
+        <div className="flex flex-wrap gap-2"><Button disabled={busy || !results.length} onClick={() => act(() => apiClient(`${base}/mcq/results/release`, { method: 'POST', body: JSON.stringify({ publish: !round.resultsPublishedAt }) }), round.resultsPublishedAt ? 'Results hidden.' : 'Results released.')}>
+          {round.resultsPublishedAt ? 'Hide results' : 'Release results'}
+        </Button>
+          {round.advancementRule !== 'manual' && <Button disabled={busy || !results.length} variant="outline" onClick={() => act(() => apiClient(`${base}/mcq/advance`, { method: 'POST', body: JSON.stringify({ selections: [] }) }), 'Teams advanced according to the round rule.')}>
+            Advance teams
+          </Button>}
+        </div>
+        {round.advancementRule === 'manual' && teamIds.length > 0 && <div className="space-y-2"><p className="font-medium">Choose teams to advance</p>
+          {teamIds.map((teamId) => <label key={teamId} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(manualSelections[teamId])} onChange={(event) => setManualSelections({ ...manualSelections, [teamId]: event.target.checked })} />{results.find((item) => item.teamId === teamId)?.teamName || teamId}</label>)}
+          <Button disabled={busy} onClick={() => act(() => apiClient(`${base}/mcq/advance`, { method: 'POST', body: JSON.stringify({ selections: teamIds.map((teamId) => ({ teamId, status: manualSelections[teamId] ? 'qualified' : 'eliminated' })) }) }), 'Manual advancement saved.')}>Save advancement</Button>
+        </div>}
+      </CardContent></Card>}
+      {showQuestionPreview && <Card id="mcq-question-preview"><CardHeader><CardTitle>Participant preview</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
+        <p>Participants see <strong>Start test</strong>, {round.mcqDurationMinutes || '—'} minutes, and {round.mcqAttemptLimit || '—'} allowed attempt(s).</p>
+        <p>They see each question and its options, but never the correct answer before release.</p>
+        <p>Answer key: {questions.length} question(s), {questions.reduce((sum, question) => sum + question.points, 0)} available points.</p>
+        {savedQuestions.length > 0 && <div className="space-y-3 border-t pt-4">
+          <p className="font-semibold">Practice the saved question set</p>
+          <p className="text-slate-600">This organiser preview does not create a participant attempt.</p>
+          {savedQuestions.map((question, index) => <fieldset key={index} className="rounded-lg border p-3">
+            <legend className="px-1 font-medium">{index + 1}. {question.prompt}</legend>
+            <div className="space-y-1">{question.options.map((option, optionIndex) => <label key={optionIndex} className="flex items-center gap-2 p-1">
+              <input type="radio" name={`preview-answer-${index}`} checked={previewAnswers[index] === optionIndex} onChange={() => { setPreviewAnswers({ ...previewAnswers, [index]: optionIndex }); setPreviewSubmitted(false); }} />{option}
+            </label>)}</div>
+          </fieldset>)}
+          <Button type="button" variant="outline" onClick={() => setPreviewSubmitted(true)}>Check practice answers</Button>
+          {previewSubmitted && <p role="status" className="font-semibold">Practice score: {savedQuestions.reduce((total, question, index) => total + (previewAnswers[index] === question.correctIndex ? question.points : 0), 0)} / {savedQuestions.reduce((total, question) => total + question.points, 0)}</p>}
+        </div>}
+      </CardContent></Card>}
       <Card><CardHeader><CardTitle>Questions and answer key</CardTitle></CardHeader><CardContent className="space-y-5">
         <p className="text-sm text-slate-600">Create questions here or import a spreadsheet. ManageX checks the format; review the correct answers yourself before opening.</p>
         {editable && <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2">
@@ -176,37 +229,6 @@ export function RoundSetupPage() {
         {editable && <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setQuestions([...questions, blankQuestion()])}><Plus size={16} /> Add question</Button>
           <Button disabled={busy || questions.length === 0} onClick={() => act(() => apiClient(`${base}/mcq/questions`, { method: 'PUT', body: JSON.stringify({ questions }) }), 'Question set saved.')}>Save question set</Button></div>}
       </CardContent></Card>
-      <Card><CardHeader><CardTitle>Participant preview</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
-        <p>Participants see <strong>Start test</strong>, {round.mcqDurationMinutes || '—'} minutes, and {round.mcqAttemptLimit || '—'} allowed attempt(s).</p>
-        <p>They see each question and its options, but never the correct answer before release.</p>
-        <p>Answer key: {questions.length} question(s), {questions.reduce((sum, question) => sum + question.points, 0)} available points.</p>
-        {savedQuestions.length > 0 && <div className="space-y-3 border-t pt-4">
-          <p className="font-semibold">Practice the saved question set</p>
-          <p className="text-slate-600">This organiser preview does not create a participant attempt.</p>
-          {savedQuestions.map((question, index) => <fieldset key={index} className="rounded-lg border p-3">
-            <legend className="px-1 font-medium">{index + 1}. {question.prompt}</legend>
-            <div className="space-y-1">{question.options.map((option, optionIndex) => <label key={optionIndex} className="flex items-center gap-2 p-1">
-              <input type="radio" name={`preview-answer-${index}`} checked={previewAnswers[index] === optionIndex} onChange={() => { setPreviewAnswers({ ...previewAnswers, [index]: optionIndex }); setPreviewSubmitted(false); }} />{option}
-            </label>)}</div>
-          </fieldset>)}
-          <Button type="button" variant="outline" onClick={() => setPreviewSubmitted(true)}>Check practice answers</Button>
-          {previewSubmitted && <p role="status" className="font-semibold">Practice score: {savedQuestions.reduce((total, question, index) => total + (previewAnswers[index] === question.correctIndex ? question.points : 0), 0)} / {savedQuestions.reduce((total, question) => total + question.points, 0)}</p>}
-        </div>}
-      </CardContent></Card>
-      {canViewResults && <Card><CardHeader><CardTitle>Attempts and results</CardTitle></CardHeader><CardContent className="space-y-4">
-        {results.length === 0 ? <p className="text-sm text-slate-600">No attempts yet.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Participant</th><th className="p-2">Team</th><th className="p-2">Attempt</th><th className="p-2">Score</th></tr></thead><tbody>{results.map((item) => <tr key={item.id} className="border-t"><td className="p-2">{item.participantName}</td><td className="p-2">{item.teamName || '—'}</td><td className="p-2">{item.attemptNumber}</td><td className="p-2">{item.submittedAt ? `${item.score} / ${item.maxScore}` : 'In progress'}</td></tr>)}</tbody></table></div>}
-        <div className="flex flex-wrap gap-2"><Button disabled={busy || !results.length} onClick={() => act(() => apiClient(`${base}/mcq/results/release`, { method: 'POST', body: JSON.stringify({ publish: !round.resultsPublishedAt }) }), round.resultsPublishedAt ? 'Results hidden.' : 'Results released.')}>
-          {round.resultsPublishedAt ? 'Hide results' : 'Release results'}
-        </Button>
-          {round.advancementRule !== 'manual' && <Button disabled={busy || !results.length} variant="outline" onClick={() => act(() => apiClient(`${base}/mcq/advance`, { method: 'POST', body: JSON.stringify({ selections: [] }) }), 'Teams advanced according to the round rule.')}>
-            Advance teams
-          </Button>}
-        </div>
-        {round.advancementRule === 'manual' && teamIds.length > 0 && <div className="space-y-2"><p className="font-medium">Choose teams to advance</p>
-          {teamIds.map((teamId) => <label key={teamId} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(manualSelections[teamId])} onChange={(event) => setManualSelections({ ...manualSelections, [teamId]: event.target.checked })} />{results.find((item) => item.teamId === teamId)?.teamName || teamId}</label>)}
-          <Button disabled={busy} onClick={() => act(() => apiClient(`${base}/mcq/advance`, { method: 'POST', body: JSON.stringify({ selections: teamIds.map((teamId) => ({ teamId, status: manualSelections[teamId] ? 'qualified' : 'eliminated' })) }) }), 'Manual advancement saved.')}>Save advancement</Button>
-        </div>}
-      </CardContent></Card>}
     </>}
 
     {round.format === 'idea' && <Card><CardHeader><CardTitle>Idea response form</CardTitle></CardHeader><CardContent className="space-y-4">

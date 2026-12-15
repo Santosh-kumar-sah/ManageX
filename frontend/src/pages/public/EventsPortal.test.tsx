@@ -148,5 +148,19 @@ describe('Event Portal & Student Experience Suite', () => {
       expect(html).toContain('Hackathons');
       expect(html).toContain('General events');
     });
+
+    it.each([
+      ['/events?type=hackathon', 'Hackathons'],
+      ['/events?type=general_event', 'General events'],
+      ['/events?type=unknown', 'All events'],
+    ])('selects the correct filter for %s', (url, label) => {
+      const html = renderToStaticMarkup(
+        <MemoryRouter initialEntries={[url]}>
+          <EventsPortalHomePage />
+        </MemoryRouter>
+      );
+
+      expect(html).toMatch(new RegExp(`<button[^>]*aria-pressed="true"[^>]*>${label}</button>`));
+    });
   });
 });

@@ -364,8 +364,8 @@ export function AiJudgingRubricModal({
               <Sparkles className="h-4 w-4 text-indigo-600 shrink-0" />
               <span>
                 {roundName
-                  ? `Generate a balanced, objective rubric for round "${roundName}". Criteria conform to straight sum scoring (1–100) per ManageX policy.`
-                  : 'Generate a balanced, objective judging rubric and evaluation criteria conforming to straight sum scoring (1–100).'}
+                  ? `Draft fair scoring criteria for round "${roundName}". You can review and edit them before saving.`
+                  : 'Draft fair judging criteria that you can review and edit before saving.'}
               </span>
             </div>
 
@@ -697,7 +697,7 @@ export function AiJudgingRubricModal({
                   {roundName ? `round "${roundName}"` : 'this event'}.
                 </p>
                 <p className="mt-1 text-slate-600">
-                  Note: Under ManageX event policy (PRD EVT-008), criteria cannot be added or deleted once scoring has commenced.
+                  Criteria cannot be added or deleted after judging begins. Review them before saving.
                 </p>
               </div>
             </div>

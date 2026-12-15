@@ -21,8 +21,6 @@ export interface ModulePlaceholderProps {
 export function ModulePlaceholderPage({
   moduleName,
   moduleKey,
-  scheduledPhase,
-  prerequisites,
   description,
   backHref = '/app',
 }: ModulePlaceholderProps) {
@@ -86,16 +84,11 @@ export function ModulePlaceholderPage({
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">{moduleName}</h1>
             {entitlementStatus.isDisabled ? (
-              <Badge variant="danger">Module Deactivated</Badge>
+              <Badge variant="danger">Unavailable</Badge>
             ) : (
-              <Badge variant="brand">{scheduledPhase}</Badge>
+              <Badge variant="brand">Coming soon</Badge>
             )}
           </div>
-          {moduleKey && (
-            <p className="text-xs text-slate-500 mt-1">
-              Internal Key: <code className="bg-slate-100 px-1 py-0.5 rounded">{moduleKey}</code>
-            </p>
-          )}
         </div>
         <Link to={backHref}>
           <Button variant="outline" size="sm" className="gap-1.5">
@@ -106,11 +99,11 @@ export function ModulePlaceholderPage({
       </div>
 
       {entitlementStatus.isDisabled && (
-        <Alert variant="warning" title="Module Currently Deactivated (MOD-004)">
+        <Alert variant="warning" title="This workspace tool is unavailable">
           <div className="space-y-2 mt-1">
             <p>
               {entitlementStatus.message ||
-                'This module is currently deactivated for this organisation. Requests to this domain fail closed.'}
+                'This tool is turned off for your organisation. Ask a workspace owner to enable it.'}
             </p>
             {effectiveOrgId && (
               <Link
@@ -118,7 +111,7 @@ export function ModulePlaceholderPage({
                 className="inline-flex items-center gap-1.5 font-semibold text-amber-900 underline hover:no-underline text-xs"
               >
                 <Layers className="h-3.5 w-3.5" />
-                <span>Go to Modules & Entitlements to activate</span>
+                <span>Manage workspace tools</span>
               </Link>
             )}
           </div>
@@ -136,26 +129,17 @@ export function ModulePlaceholderPage({
           </div>
           <CardTitle className="text-lg">
             {entitlementStatus.isDisabled
-              ? `${moduleName} is Inactive`
-              : `Module Scheduled for ${scheduledPhase}`}
+              ? `${moduleName} is unavailable`
+              : `${moduleName} is coming soon`}
           </CardTitle>
           <CardDescription className="max-w-md mx-auto leading-relaxed">
             {entitlementStatus.isDisabled
-              ? 'Organisation Admins can enable or disable domain modules at any time with non-destructive preservation of all data.'
+              ? 'A workspace owner can turn this tool on without losing existing work.'
               : description}
           </CardDescription>
         </CardHeader>
-        <CardContent className="border-t border-border bg-slate-50 p-6 rounded-b-lg text-xs space-y-2 text-slate-600">
-          <div>
-            <strong className="text-slate-800">Prerequisites:</strong> {prerequisites}
-          </div>
-          <div>
-            <strong className="text-slate-800">Entitlement Verification:</strong> Validated server-side via{' '}
-            <code className="bg-slate-100 px-1 py-0.5 rounded font-mono text-[11px]">
-              requireModuleEntitlement('{moduleKey || 'core'}')
-            </code>{' '}
-            middleware adhering to PRD MOD-004.
-          </div>
+        <CardContent className="border-t border-border bg-slate-50 p-6 rounded-b-lg text-sm text-slate-600">
+          {entitlementStatus.isDisabled ? 'Your existing work stays saved while this tool is turned off.' : 'We will make this tool available here when it is ready.'}
         </CardContent>
       </Card>
     </div>

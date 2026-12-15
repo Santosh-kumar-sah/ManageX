@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, MapPin, Search } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -14,6 +14,11 @@ const eventTypes = [
   { value: 'hackathon', label: 'Hackathons' },
   { value: 'general_event', label: 'General events' },
 ] as const;
+
+function eventTypeFromSearch(search: string): typeof eventTypes[number]['value'] {
+  const type = new URLSearchParams(search).get('type');
+  return eventTypes.find(({ value }) => value === type)?.value ?? 'all';
+}
 
 function eventTime(iso: string, timezone: string, options: Intl.DateTimeFormatOptions) {
   if (!iso) return 'To be announced';
@@ -61,12 +66,17 @@ export function EventListing({ event }: { event: EventItem }) {
 }
 
 export function EventsPortalHomePage() {
+  const { search } = useLocation();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedType, setSelectedType] = useState<typeof eventTypes[number]['value']>('all');
+  const [selectedType, setSelectedType] = useState<typeof eventTypes[number]['value']>(() => eventTypeFromSearch(search));
   const latestRequest = useRef(0);
+
+  useEffect(() => {
+    setSelectedType(eventTypeFromSearch(search));
+  }, [search]);
 
   const fetchEvents = useCallback(async (search: string) => {
     const requestId = ++latestRequest.current;

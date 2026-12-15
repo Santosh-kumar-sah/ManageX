@@ -3,26 +3,17 @@ import { Link } from 'react-router-dom';
 import {
   Trophy,
   Calendar,
-  Clock,
-  MapPin,
-  Globe,
-  Users,
-  CheckCircle2,
-  ExternalLink,
   ChevronRight,
-  GitBranch,
-  FileText,
   Building2,
-  Award,
 } from 'lucide-react';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/Card';
+import { Card, CardTitle, CardContent } from '@/components/ui/Card';
 import { Button, buttonStyles } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { Alert } from '@/components/ui/Alert';
 import { apiClient, ApiError } from '@/api/client';
 import { useAuth } from '@/api/AuthContext';
-import { ParticipantEvaluationSchedule } from '@/components/events/ParticipantEvaluationSchedule';
+import { formatEventRange } from '@/lib/eventDates';
 
 interface RegistrationItem {
   id: string;
@@ -190,29 +181,13 @@ export function StudentDashboardPage({
     fetchDashboard();
   }, [fetchDashboard]);
 
-  function formatDate(isoString: string | null, timezone = 'UTC') {
-    if (!isoString) return 'TBA';
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: timezone,
-      });
-    } catch {
-      return isoString;
-    }
-  }
-
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8 sm:py-14">
       <header className="flex flex-col items-start justify-between gap-5 border-b border-border pb-7 sm:flex-row sm:items-center">
         <div className="min-w-0">
+          {user?.fullName && <p className="mb-2 text-sm font-medium text-brand-700">Welcome back, {user.fullName}</p>}
           <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">My events</h1>
-          <p className="mt-3 break-words text-base text-slate-600">Registrations, teams and submissions for {user?.fullName || user?.email}.</p>
+          <p className="mt-3 break-words text-base text-slate-600">Choose an event to see your registration, team, submissions and results.</p>
         </div>
         <Link to="/events" className={buttonStyles({ variant: 'outline' })}>
           Browse events <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -299,342 +274,41 @@ export function StudentDashboardPage({
             </div>
           </Card>
         ) : (
-          displayedRegistrations.map((entry) => {
-            const { event, registration, team, rounds, submissions, advancements, resultsPublished } = entry;
-            const isHackathon = event.eventType === 'hackathon';
-            const isRegistered = registration.status === 'registered';
+          displayedRegistrations.map(({ event, registration, resultsPublished }) => {
             const isPast = isEventPast(event);
-
+            const isRegistered = registration.status === 'registered';
             return (
-              <Card key={event.id} className="overflow-hidden border-border shadow-xs hover:border-slate-300 transition-colors">
-                {/* Event Header Banner */}
-                <CardHeader className="border-b border-border bg-white py-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge
-                          variant={isHackathon ? 'brand' : 'neutral'}
-                          className="capitalize text-xs font-semibold"
-                        >
-                          {isHackathon ? 'Hackathon' : 'General Event'}
+              <Card key={event.id} className="overflow-hidden border-border transition-colors hover:border-brand-300 hover:shadow-sm">
+                <Link to={`/events/${event.id}`} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
+                  aria-label={`View details for ${event.title}`}>
+                  <CardContent className="flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+                    <div className="min-w-0 space-y-3">
+                      <div className="flex flex-wrap gap-2">
+                        <Badge variant={event.eventType === 'hackathon' ? 'brand' : 'neutral'}>
+                          {event.eventType === 'hackathon' ? 'Hackathon' : 'General event'}
                         </Badge>
-                        <Badge
-                          variant={isRegistered ? 'success' : 'neutral'}
-                          className="text-xs font-medium"
-                        >
+                        <Badge variant={isRegistered ? 'success' : 'neutral'}>
                           {isRegistered ? 'Registered' : 'Withdrawn'}
                         </Badge>
-                        <Badge
-                          variant={isPast ? 'neutral' : event.status === 'in_progress' ? 'brand' : 'neutral'}
-                          className="text-xs"
-                        >
-                          {isPast ? 'Past Event' : event.status === 'in_progress' ? 'In Progress' : 'Upcoming'}
-                        </Badge>
-                        {resultsPublished && (
-                          <Badge variant="warning" className="text-xs flex items-center gap-1">
-                            <Award className="h-3 w-3" />
-                            <span>Results Published</span>
-                          </Badge>
-                        )}
+                        {isPast && <Badge variant="neutral">Past event</Badge>}
+                        {resultsPublished && <Badge variant="warning">Results available</Badge>}
                       </div>
-                      <CardTitle className="text-xl font-bold text-slate-900">
-                        <Link to={`/events/${event.id}`} className="hover:text-brand-600 transition-colors">
-                          {event.title}
-                        </Link>
-                      </CardTitle>
-                      {event.organisation?.name && (
-                        <p className="text-xs text-slate-500 flex items-center gap-1.5">
-                          <Building2 className="h-3.5 w-3.5 text-slate-400" />
-                          <span>Organised by {event.organisation.name}</span>
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-2 self-start sm:self-center">
-                      <Link to={`/events/${event.id}`} className={buttonStyles({ size: 'sm', variant: "outline", className: "gap-1.5" })}>
-                          <span>View event</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Link>
-                    </div>
-                  </div>
-                </CardHeader>
-
-                {/* Registration Metadata Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2.5 bg-slate-50/80 border-b border-border text-xs text-slate-600">
-                  <div className="flex items-center gap-4 flex-wrap">
-                    {registration.registeredAt && (
-                      <span>
-                        Registered: <strong className="text-slate-800">{formatDate(registration.registeredAt, event.timezone)}</strong>
-                      </span>
-                    )}
-                    {registration.reactivatedAt && (
-                      <span className="text-emerald-700 font-medium">
-                        (Reactivated: {formatDate(registration.reactivatedAt, event.timezone)})
-                      </span>
-                    )}
-                    {registration.withdrawnAt && (
-                      <span className="text-amber-800 font-medium">
-                        Withdrawn: {formatDate(registration.withdrawnAt, event.timezone)}
-                      </span>
-                    )}
-                  </div>
-
-                  {!isRegistered && (
-                    <Link to={`/events/${event.id}`} className={buttonStyles({ size: 'sm', variant: "outline", className: "text-xs h-7 text-brand-600 border-brand-300 hover:bg-brand-50" })}>
-                          Register again
-                        </Link>
-                  )}
-                </div>
-
-                <CardContent className="p-6 space-y-6">
-                  {/* Confidential Participant Instructions (for active registrants) */}
-                  {isRegistered && registration.participantInstructions && (
-                    <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 text-xs space-y-1">
-                      <div className="flex items-center gap-2 font-bold text-emerald-900">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                        <span>Joining instructions</span>
+                      <div>
+                        <h2 className="text-xl font-semibold text-slate-900">{event.title}</h2>
+                        {event.organisation?.name && <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+                          <Building2 className="h-4 w-4" aria-hidden="true" />Organised by {event.organisation.name}
+                        </p>}
                       </div>
-                      <p className="text-emerald-800 whitespace-pre-line pl-6 leading-relaxed">
-                        {registration.participantInstructions}
+                      <p className="flex items-start gap-2 text-sm text-slate-600">
+                        <Calendar className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        {formatEventRange(event.startAt, event.endAt, event.timezone)}
                       </p>
                     </div>
-                  )}
-                  {/* Schedule & Location Summary */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-600 bg-slate-50 p-4 rounded-lg border border-border">
-                    <div className="flex items-center gap-2.5">
-                      <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
-                      <div>
-                        <div className="font-semibold text-slate-900">Starts</div>
-                        <div>{formatDate(event.startAt, event.timezone)}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Clock className="h-4 w-4 text-slate-400 shrink-0" />
-                      <div>
-                        <div className="font-semibold text-slate-900">Ends</div>
-                        <div>{formatDate(event.endAt, event.timezone)}</div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      {event.locationType === 'virtual' ? (
-                        <Globe className="h-4 w-4 text-slate-400 shrink-0" />
-                      ) : (
-                        <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
-                      )}
-                      <div>
-                        <div className="font-semibold text-slate-900">Location</div>
-                        <div className="capitalize">{event.locationType.replace(/_/g, ' ')} {event.location ? `— ${event.location}` : ''}</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Hackathon Team Section */}
-                  {isHackathon && (
-                    <div className="border border-border rounded-lg p-4 bg-white space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Users className="h-4 w-4 text-brand-600" />
-                          <h3 className="text-sm font-bold text-slate-900">
-                            Team Status
-                          </h3>
-                        </div>
-                        {team && (
-                          <Badge variant="neutral" className="text-xs">
-                            {team.isOwner ? 'Team Leader' : 'Team Member'}
-                          </Badge>
-                        )}
-                      </div>
-
-                      {team ? (
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
-                            <span>Team: {team.name}</span>
-                            <span className="text-xs text-slate-500 font-normal">
-                              {team.members.length} member{team.members.length === 1 ? '' : 's'}
-                            </span>
-                          </div>
-                          {team.description && (
-                            <p className="text-xs text-slate-500">{team.description}</p>
-                          )}
-                          <div className="pt-2 flex flex-wrap gap-2">
-                            {team.members.map((m) => (
-                              <div
-                                key={m.userId}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-100 text-xs text-slate-700"
-                              >
-                                <span className="font-medium">{m.fullName || m.email}</span>
-                                {m.isOwner && (
-                                  <span className="text-[10px] bg-brand-100 text-brand-700 px-1 py-0.2 rounded font-semibold">
-                                    Leader
-                                  </span>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="text-xs text-slate-500 flex items-center justify-between bg-slate-50 p-3 rounded">
-                          <span>You have registered as an individual participant and have not joined a team yet.</span>
-                          <Link to={`/events/${event.id}`} className={buttonStyles({ size: 'sm', variant: "outline", className: "text-xs" })}>
-                          Manage Team
-                        </Link>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Multi-Round Deliverables & Qualification Status */}
-                  {rounds.length > 0 && (
-                    <div className="border border-border rounded-lg p-4 bg-white space-y-4">
-                      <div className="flex items-center gap-2">
-                        <GitBranch className="h-4 w-4 text-brand-600" />
-                        <h3 className="text-sm font-bold text-slate-900">
-                          Rounds and submissions
-                        </h3>
-                      </div>
-
-                      <div className="space-y-4">
-                        {rounds.map((round) => {
-                          const roundSubmission = submissions.find(
-                            (s) => s.roundId === round.id || (s.roundNumber === round.roundNumber)
-                          );
-                          const roundAdvancement = advancements.find(
-                            (a) => a.roundId === round.id || (a.roundNumber === round.roundNumber)
-                          );
-
-                          return (
-                            <div
-                              key={round.id}
-                              className="border border-border rounded-lg p-3 bg-surface-subtle space-y-2.5"
-                            >
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                  <span className="h-5 w-5 rounded-full bg-brand-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                                    {round.roundNumber}
-                                  </span>
-                                  <span className="text-sm font-bold text-slate-900">
-                                    {round.name}
-                                  </span>
-                                  <Badge variant="neutral" className="capitalize text-[11px]">
-                                    {round.status.replace(/_/g, ' ')}
-                                  </Badge>
-                                </div>
-
-                                {/* Advancement status badge */}
-                                {roundAdvancement ? (
-                                  <Badge
-                                    variant={roundAdvancement.status === 'qualified' ? 'success' : 'neutral'}
-                                    className="text-xs flex items-center gap-1 font-semibold"
-                                  >
-                                    <CheckCircle2 className="h-3 w-3" />
-                                    <span className="capitalize">{roundAdvancement.status.replace(/_/g, ' ')}</span>
-                                    {roundAdvancement.qualificationRank && (
-                                      <span>(Rank #{roundAdvancement.qualificationRank})</span>
-                                    )}
-                                  </Badge>
-                                ) : (
-                                  <Badge variant="neutral" className="text-xs text-slate-500">
-                                    Evaluation Pending
-                                  </Badge>
-                                )}
-                              </div>
-
-                              {round.description && (
-                                <p className="text-xs text-slate-500 pl-7">
-                                  {round.description}
-                                </p>
-                              )}
-
-                              {/* Deliverable submission state */}
-                              <div className="ml-7 pt-2 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                                {roundSubmission ? (
-                                  <div className="space-y-1">
-                                    <div className="font-semibold text-slate-800 flex items-center gap-1.5">
-                                      <FileText className="h-3.5 w-3.5 text-brand-600" />
-                                      <span>Submitted: {roundSubmission.title}</span>
-                                      <span className="text-slate-400 font-normal">
-                                        ({formatDate(roundSubmission.submittedAt)})
-                                      </span>
-                                    </div>
-                                    <div className="flex items-center gap-3 text-brand-600">
-                                      {roundSubmission.demoUrl && (
-                                        <a
-                                          href={roundSubmission.demoUrl}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="hover:underline flex items-center gap-1"
-                                        >
-                                          <span>Live Demo</span>
-                                          <ExternalLink className="h-3 w-3" />
-                                        </a>
-                                      )}
-                                      {roundSubmission.repositoryUrl && (
-                                        <a
-                                          href={roundSubmission.repositoryUrl}
-                                          target="_blank"
-                                          rel="noreferrer"
-                                          className="hover:underline flex items-center gap-1"
-                                        >
-                                          <span>Repository</span>
-                                          <ExternalLink className="h-3 w-3" />
-                                        </a>
-                                      )}
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="text-slate-500 italic">
-                                    No submission recorded for this round.
-                                  </div>
-                                )}
-
-                                <Link to={`/events/${event.id}`} className={buttonStyles({ size: 'sm', variant: "ghost", className: "text-xs text-brand-600 hover:text-brand-700" })}>
-                          <span>{roundSubmission ? 'Edit Submission' : 'Submit Project'}</span>
-                                    <ChevronRight className="h-3.5 w-3.5 ml-1" />
-                        </Link>
-                              </div>
-
-                              {/* Scheduled Evaluation Appointment */}
-                              {team?.id ? (
-                                <div className="ml-7 pt-2.5 border-t border-border">
-                                  <ParticipantEvaluationSchedule
-                                    eventId={event.id}
-                                    roundId={round.id}
-                                    roundName={round.name}
-                                    roundNumber={round.roundNumber}
-                                    teamId={team.id}
-                                    teamName={team.name}
-                                    timezone={event.timezone}
-                                    showEmptyState={true}
-                                  />
-                                </div>
-                              ) : (
-                                <div className="ml-7 pt-2 border-t border-border text-xs text-slate-500 italic">
-                                  Join a team to see its judging appointments.
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Published Results Section */}
-                  {resultsPublished && (
-                    <div className="bg-amber-50/60 border border-amber-200 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                      <div className="flex items-center gap-2.5 text-amber-900 font-medium">
-                        <Award className="h-5 w-5 text-amber-600 shrink-0" />
-                        <div>
-                          <div className="font-bold text-sm">Results are available</div>
-                          <div>See the scores and rankings published by the organisers.</div>
-                        </div>
-                      </div>
-                      <Link to={`/events/${event.id}`} className={buttonStyles({ size: 'sm', variant: "outline", className: "bg-white border-amber-300 text-amber-900 hover:bg-amber-50" })}>
-                          View results
-                        </Link>
-                    </div>
-                  )}
-                </CardContent>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-brand-700">
+                      View details <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </CardContent>
+                </Link>
               </Card>
             );
           })

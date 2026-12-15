@@ -48,6 +48,7 @@ import {
 import { apiClient, ApiError } from '@/api/client';
 import { useAuth } from '@/api/AuthContext';
 import { useOrg } from '@/api/OrgContext';
+import { formatEventDate, formatEventDateTime as formatDateTime, formatEventRange } from '@/lib/eventDates';
 import { EditEventDialog } from './EditEventDialog';
 import { AiEventContentModal } from './AiEventContentModal';
 import { AiJudgingRubricModal } from './AiJudgingRubricModal';
@@ -1328,24 +1329,6 @@ export function EventDetailPage({
     }
   };
 
-  const formatDateTime = (isoString: string, timezone: string) => {
-    try {
-      const date = new Date(isoString);
-      return new Intl.DateTimeFormat('en-US', {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        timeZone: timezone,
-        timeZoneName: 'short',
-      }).format(date);
-    } catch {
-      return new Date(isoString).toLocaleString();
-    }
-  };
-
   // Effective Registration Window Evaluation (ADR-008)
   const computeRegistrationState = () => {
     if (!event) return { isOpen: false, reason: 'Loading...' };
@@ -1475,7 +1458,7 @@ export function EventDetailPage({
             </Badge>
           </div>
           <p className="mx-event-intro">
-            {formatDateTime(event.startAt, event.timezone)} to {formatDateTime(event.endAt, event.timezone)} · {event.locationType === 'virtual' ? 'Online' : (event.location || 'In Person')}
+            {formatEventRange(event.startAt, event.endAt, event.timezone)} · {event.locationType === 'virtual' ? 'Online' : (event.location || 'In Person')}
           </p>
         </div>
 
@@ -2687,15 +2670,16 @@ export function EventDetailPage({
                       <div
                         key={r.id}
                         data-testid={`round-item-${r.roundNumber}`}
-                        className="p-3 bg-white rounded-lg border border-slate-200 hover:border-slate-300 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs"
+                        className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-200"
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1 space-y-3">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="neutral" className="text-[10px] font-semibold">
                               Round {r.roundNumber}
                             </Badge>
-                            <span className="font-semibold text-slate-900 text-sm">{r.name}</span>
-                            <Badge variant="neutral" className="text-[10px] capitalize">{(r.format || 'legacy').replace('_', ' ')}</Badge>
+                            <span className="text-base font-semibold text-slate-900">{r.name}</span>
+                            <Badge variant="neutral" className="text-[10px]">{r.format === 'mcq' ? 'MCQ test' : r.format === 'legacy' || !r.format ? 'Judged round' : `${r.format[0].toUpperCase()}${r.format.slice(1)}`}</Badge>
                             <Badge
                               variant={
                                 r.status === 'completed'
@@ -2717,9 +2701,15 @@ export function EventDetailPage({
                             )}
                           </div>
 
-                          {r.description && <p className="text-slate-600 text-xs">{r.description}</p>}
+                          <p className="text-sm font-medium text-slate-800">
+                            {r.status === 'pending' ? 'Next: finish setup and open this round' :
+                              r.status === 'open' ? 'Next: track responses and progress' :
+                              r.status === 'judging' ? 'Next: review evaluation progress' :
+                              'Review this completed round'}
+                          </p>
+                          {r.description && <p className="text-sm text-slate-600">{r.description}</p>}
 
-                          <div className="flex flex-wrap items-center gap-3 pt-1 text-slate-500 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
                             <span>
                               <strong>Rule:</strong>{' '}
                               {r.advancementRule === 'manual'
@@ -2728,23 +2718,28 @@ export function EventDetailPage({
                                 ? `Score ≥ ${r.advancementThreshold}`
                                 : `Top ${r.advancementTopN} Teams`}
                             </span>
-                            <span>•</span>
-                            <span>
-                              <strong>Submissions:</strong> {r.submissionCount ?? 0}
-                            </span>
-                            <span>•</span>
+                            {r.format !== 'mcq' && <span><strong>Submissions:</strong> {r.submissionCount ?? 0}</span>}
                             <span>
                               <strong>Window:</strong>{' '}
-                              {r.submissionOpensAt
-                                ? `${new Date(r.submissionOpensAt).toLocaleDateString()} – ${
-                                    r.submissionClosesAt ? new Date(r.submissionClosesAt).toLocaleDateString() : 'End of Event'
-                                  }`
-                                : 'Event Window'}
+                              {r.submissionOpensAt && r.submissionClosesAt
+                                ? formatEventRange(r.submissionOpensAt, r.submissionClosesAt, event.timezone)
+                                : r.submissionOpensAt ? `From ${formatEventDate(r.submissionOpensAt, event.timezone)}` : 'Event window'}
                             </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {r.id && r.format && r.format !== 'legacy' && r.format !== 'presentation' ? <Link
+                            to={`/app/organisations/${effectiveOrgId}/events/${eventId}/rounds/${r.id}/setup`}
+                            className="inline-flex min-h-9 items-center rounded-md bg-brand-700 px-3 text-sm font-medium text-white hover:bg-brand-800"
+                          >Manage round</Link> : r.id ? <Link
+                            to={`/app/organisations/${effectiveOrgId}/events/${eventId}/rounds/${r.id}/evaluation`}
+                            className="inline-flex min-h-9 items-center rounded-md bg-brand-700 px-3 text-sm font-medium text-white hover:bg-brand-800"
+                            data-testid={`round-evaluation-btn-${r.roundNumber}`}
+                          >Manage evaluation</Link> : null}
+                          <details className="group relative">
+                            <summary className="inline-flex min-h-9 cursor-pointer items-center rounded-md border border-slate-200 px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600">More actions</summary>
+                            <div className="mt-2 flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 sm:absolute sm:right-0 sm:z-10 sm:w-max sm:max-w-[min(28rem,80vw)] sm:bg-white sm:shadow-lg">
                           {r.format !== 'mcq' && <Button
                             variant="outline"
                             size="sm"
@@ -2767,20 +2762,10 @@ export function EventDetailPage({
                               <span>Advance</span>
                             </Button>
                           )}
-                          {r.id && (r.format === 'presentation' || !r.format || r.format === 'legacy') && (
-                            <Link
-                              to={`/app/organisations/${effectiveOrgId}/events/${eventId}/rounds/${r.id}/evaluation`}
-                              className="inline-flex h-7 items-center gap-1 rounded-md border border-brand-200 bg-brand-50/50 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-50"
-                              data-testid={`round-evaluation-btn-${r.roundNumber}`}
-                            >
-                              <Gavel className="h-3 w-3 text-brand-600" />
-                              Evaluation
-                            </Link>
-                          )}
-                          {r.id && r.format && r.format !== 'legacy' && <Link
+                          {r.id && r.format === 'presentation' && <Link
                             to={`/app/organisations/${effectiveOrgId}/events/${eventId}/rounds/${r.id}/setup`}
                             className="inline-flex h-7 items-center rounded-md border border-brand-200 bg-brand-50 px-2.5 text-xs font-medium text-brand-700 hover:bg-brand-100"
-                          >Set up</Link>}
+                          >Round setup</Link>}
                           <Button
                             variant="outline"
                             size="sm"
@@ -2799,6 +2784,9 @@ export function EventDetailPage({
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           )}
+                            </div>
+                          </details>
+                        </div>
                         </div>
                       </div>
                     ))}
@@ -2817,7 +2805,7 @@ export function EventDetailPage({
                     Scoring Criteria &amp; Judge Assignments
                   </CardTitle>
                   <CardDescription>
-                    Configure evaluation criteria (1..100 max score) and assign judges to submissions.
+                    Set the points available for each criterion and assign judges to submissions.
                   </CardDescription>
                 </div>
                 <div className="flex gap-2">
@@ -3006,7 +2994,7 @@ export function EventDetailPage({
                     Hackathon Results & Leaderboard
                   </CardTitle>
                   <CardDescription>
-                    Straight sum of criteria scores with shared ranks for ties (ADR-009).
+                    Scores from each criterion are added together. Tied teams share a rank.
                   </CardDescription>
                 </div>
                 <div className="flex items-center gap-2">

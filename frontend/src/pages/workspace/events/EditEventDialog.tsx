@@ -70,9 +70,11 @@ export function EditEventDialog({
     event.capacity !== null && event.capacity !== undefined ? String(event.capacity) : ''
   );
   const [teamSizeMax, setTeamSizeMax] = useState(event.eventType === 'hackathon' ? String(event.teamSizeMax ?? 10) : '');
+  const [requiredAcademicFields, setRequiredAcademicFields] = useState<Array<'institution' | 'course' | 'studyYear'>>(event.requiredAcademicFields || []);
   const [participantInstructions, setParticipantInstructions] = useState(
     event.participantInstructions || ''
   );
+  const [supportContactEmail, setSupportContactEmail] = useState(event.supportContactEmail || '');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -160,7 +162,9 @@ export function EditEventDialog({
         registrationClosesAt: regCloseDate ? regCloseDate.toISOString() : null,
         capacity: capacity ? parseInt(capacity, 10) : null,
         teamSizeMax: eventType === 'hackathon' ? Number(teamSizeMax) : undefined,
+        requiredAcademicFields: eventType === 'hackathon' ? requiredAcademicFields : [],
         participantInstructions: participantInstructions.trim(),
+        supportContactEmail: supportContactEmail.trim(),
       };
 
       const res = await apiClient<{ event: EventItem }>(
@@ -257,6 +261,28 @@ export function EditEventDialog({
             />
             <p className="mt-1 text-xs text-slate-600">Existing teams must fit within the new limit.</p>
           </div>
+        )}
+
+        <div>
+          <label htmlFor="event-support-email" className="block text-sm font-medium text-slate-700 mb-1">Event questions email</label>
+          <Input id="event-support-email" type="email" maxLength={254} value={supportContactEmail}
+            onChange={(e) => setSupportContactEmail(e.target.value)} disabled={isSubmitting}
+            placeholder="events@yourorganisation.org" />
+          <p className="mt-1 text-xs text-slate-600">Participants can send questions to this address through ManageX. The address is not shown publicly. Leave blank to turn off Contact organiser.</p>
+        </div>
+
+        {eventType === 'hackathon' && (
+          <fieldset className="rounded-lg border border-slate-200 p-4">
+            <legend className="px-1 text-sm font-semibold text-slate-800">Academic details for registration</legend>
+            <p className="mb-3 text-sm text-slate-600">Participants confirm these details before joining. Requirements are locked after the first registration.</p>
+            {([['institution', 'Institution'], ['course', 'Course or programme'], ['studyYear', 'Year of study']] as const).map(([field, label]) => (
+              <label key={field} className="mr-5 inline-flex items-center gap-2 text-sm text-slate-800">
+                <input type="checkbox" checked={requiredAcademicFields.includes(field)} disabled={isSubmitting}
+                  onChange={(event) => setRequiredAcademicFields((current) => event.target.checked ? [...current, field] : current.filter((item) => item !== field))} />
+                {label}
+              </label>
+            ))}
+          </fieldset>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

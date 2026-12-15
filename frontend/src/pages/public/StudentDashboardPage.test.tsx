@@ -219,7 +219,7 @@ describe('StudentDashboardPage — Participant Hub & My Registrations', () => {
     expect(html).toContain('href="/events/evt-withdrawn-2"');
   });
 
-  it('4. Delivers confidential participant instructions ONLY to active registered participants', () => {
+  it('4. Keeps participant instructions inside event details, not on the event list', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: mockUser,
       isLoading: false,
@@ -244,15 +244,14 @@ describe('StudentDashboardPage — Participant Hub & My Registrations', () => {
       </MemoryRouter>
     );
 
-    // Instructions displayed for active registration
-    expect(html).toContain('Joining instructions');
-    expect(html).toContain('Discord channel: #hackathon-room-42');
-
-    // Withdrawn card displays Re-register button
-    expect(html).toContain('Register again');
+    expect(html).not.toContain('Discord channel: #hackathon-room-42');
+    expect(html).not.toContain('Joining instructions');
+    expect(html).toContain('href="/events/evt-active-1"');
+    expect(html).toContain('href="/events/evt-withdrawn-2"');
+    expect(html).toContain('View details');
   });
 
-  it('5. Renders round evaluation schedule integration when hackathon team and round are present', () => {
+  it('5. Links to the event dashboard instead of rendering round schedules in the event list', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: mockUser,
       isLoading: false,
@@ -293,7 +292,8 @@ describe('StudentDashboardPage — Participant Hub & My Registrations', () => {
       </MemoryRouter>
     );
 
-    expect(html).toContain('Architecture Review');
-    expect(html).toContain('participant-schedule-loading');
+    expect(html).not.toContain('Architecture Review');
+    expect(html).not.toContain('participant-schedule-loading');
+    expect(html).toContain('href="/events/evt-active-1"');
   });
 });

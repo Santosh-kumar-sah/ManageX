@@ -31,10 +31,13 @@ export interface EventItem {
   capacity?: number | null;
   teamSizeMin?: number;
   teamSizeMax?: number;
+  requiredAcademicFields?: Array<'institution' | 'course' | 'studyYear'>;
   submissionOpensAt?: string | null;
   submissionClosesAt?: string | null;
   resultsPublishedAt?: string | null;
   participantInstructions?: string;
+  supportContactEmail?: string | null;
+  hasOrganiserContact?: boolean;
   organisation?: {
     id: string;
     name: string;

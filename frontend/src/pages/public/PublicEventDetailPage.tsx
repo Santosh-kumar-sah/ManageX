@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { apiClient, ApiError } from '@/api/client';
 import { useAuth } from '@/api/AuthContext';
+import { formatEventDate, formatEventRange } from '@/lib/eventDates';
 import {
   EVENT_STATUS_LABELS,
   EVENT_STATUS_VARIANTS,
@@ -54,6 +55,10 @@ import './publicEvents.css';
 import { loadEventWithParticipantFallback } from './participantEventAccess';
 
 type EventSection = 'about' | 'team' | 'submission' | 'rounds' | 'schedule' | 'results';
+type AcademicProfile = { institution: string; course: string; studyYear: string };
+const academicLabels: Record<keyof AcademicProfile, string> = {
+  institution: 'Institution', course: 'Course or programme', studyYear: 'Year of study',
+};
 
 export function PublicEventDetailPage({
   initialEvent = null,
@@ -79,9 +84,16 @@ export function PublicEventDetailPage({
   const { eventId } = useParams<{ eventId: string }>();
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
+  const inviteTokenInLink = location.hash.startsWith('#teamInvite=')
+    ? location.hash.slice('#teamInvite='.length) : null;
+  const teamInviteToken = inviteTokenInLink && /^[0-9a-f]{64}$/i.test(inviteTokenInLink)
+    ? inviteTokenInLink : null;
 
   const [event, setEvent] = useState<EventItem | null>(initialEvent);
   const [registration, setRegistration] = useState<RegistrationItem | null>(initialRegistration);
+  const [academicProfile, setAcademicProfile] = useState<AcademicProfile>({ institution: '', course: '', studyYear: '' });
+  const [academicConfirmed, setAcademicConfirmed] = useState(false);
+  const [academicLoading, setAcademicLoading] = useState(false);
   const [teams, setTeams] = useState<TeamItem[]>(initialTeams);
   const [myTeam, setMyTeam] = useState<TeamItem | null>(initialMyTeam);
   const [isLoadingTeams, setIsLoadingTeams] = useState(false);
@@ -136,7 +148,7 @@ export function PublicEventDetailPage({
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [activeSection, setActiveSection] = useState<EventSection>('about');
+  const [activeSection, setActiveSection] = useState<EventSection>(teamInviteToken ? 'team' : 'about');
   const eventRequestId = useRef(0);
 
   // 1. Fetch public event details
@@ -190,6 +202,33 @@ export function PublicEventDetailPage({
   }, [isAuthenticated]);
 
   const isHackathon = event?.eventType === 'hackathon';
+  const requiredAcademicFields = event?.requiredAcademicFields || [];
+  const needsAcademicProfile = requiredAcademicFields.length > 0 && registration?.status !== 'registered';
+
+  useEffect(() => {
+    if (!isAuthenticated || !needsAcademicProfile) return;
+    let active = true;
+    setAcademicLoading(true);
+    apiClient<{ profile: AcademicProfile }>('/auth/academic-profile')
+      .then((response) => { if (active && response.data?.profile) setAcademicProfile(response.data.profile); })
+      .catch(() => { if (active) setActionErrorMessage('Could not load your academic details. Please retry.'); })
+      .finally(() => { if (active) setAcademicLoading(false); });
+    return () => { active = false; };
+  }, [isAuthenticated, needsAcademicProfile]);
+
+  async function confirmAndSaveAcademicProfile() {
+    if (!needsAcademicProfile) return true;
+    if (requiredAcademicFields.some((field) => !academicProfile[field].trim())) {
+      setActionErrorMessage('Complete the required academic details before joining.');
+      return false;
+    }
+    if (!academicConfirmed) {
+      setActionErrorMessage('Review and confirm your academic details before joining.');
+      return false;
+    }
+    await apiClient('/auth/academic-profile', { method: 'PUT', body: JSON.stringify(academicProfile) });
+    return true;
+  }
 
   const fetchTeams = useCallback(async (orgId: string, evtId: string) => {
     try {
@@ -358,11 +397,12 @@ export function PublicEventDetailPage({
     setActionSuccessMessage(null);
 
     try {
+      if (!(await confirmAndSaveAcademicProfile())) return;
       const res = await apiClient<{ registration: RegistrationItem }>(
         `/organisations/${event.organisationId}/events/${event.id}/register`,
         {
           method: 'POST',
-          body: JSON.stringify({ customAnswers: {} }),
+          body: JSON.stringify({ customAnswers: {}, academicConfirmed }),
         }
       );
 
@@ -549,7 +589,7 @@ export function PublicEventDetailPage({
       if (res.data?.invitation) {
         setTeamActionSuccess(`Invitation created for ${res.data.invitation.email}.`);
         if (res.data.invitation.token) {
-          setGeneratedTokenNotice(res.data.invitation.token);
+          setGeneratedTokenNotice(`${window.location.origin}/events/${event.id}?invited=1#teamInvite=${res.data.invitation.token}`);
         }
         setShowInviteModal(false);
         setInviteEmail('');
@@ -602,19 +642,23 @@ export function PublicEventDetailPage({
     setTeamActionSuccess(null);
 
     try {
+      if (!(await confirmAndSaveAcademicProfile())) return;
       await apiClient(
         `/organisations/${event.organisationId}/events/${event.id}/team-invites/${token.trim()}/accept`,
         {
           method: 'POST',
+          body: JSON.stringify({ academicConfirmed }),
         }
       );
 
       setTeamActionSuccess('Successfully joined team from invitation!');
       setShowTokenAcceptModal(false);
       setAcceptTokenInput('');
+      fetchRegistrationStatus(event.organisationId, event.id);
       fetchMyTeam(event.organisationId, event.id);
       fetchTeams(event.organisationId, event.id);
       fetchMyPendingInvites(event.organisationId, event.id);
+      fetchEventDetails();
     } catch (err) {
       if (err instanceof ApiError) {
         setTeamActionError(err.message);
@@ -695,32 +739,7 @@ export function PublicEventDetailPage({
 
   const formatDate = (isoString?: string | null) => {
     if (!isoString) return '';
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleDateString(undefined, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        timeZone: event?.timezone || 'UTC',
-      });
-    } catch {
-      return isoString;
-    }
-  };
-
-  const formatTime = (isoString?: string | null, tz?: string) => {
-    if (!isoString) return '';
-    try {
-      const d = new Date(isoString);
-      return `${d.toLocaleTimeString(undefined, {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: tz || 'UTC',
-      })} ${tz || ''}`.trim();
-    } catch {
-      return '';
-    }
+    return formatEventDate(isoString, event?.timezone || 'UTC');
   };
 
   // Registration window check
@@ -760,14 +779,14 @@ export function PublicEventDetailPage({
   }
 
   if (errorMessage || !event) {
-    const invitedVisitor = location.search === '?invited=1' && !isAuthenticated;
-    const invitationPath = `${location.pathname}${location.search}`;
+    const invitedVisitor = new URLSearchParams(location.search).get('invited') === '1' && !isAuthenticated;
+    const invitationPath = `${location.pathname}${location.search}${location.hash}`;
     return (
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
         {invitedVisitor ? <Card className="mx-auto max-w-lg text-left">
           <CardHeader><CardTitle>Join your private hackathon</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-slate-600">Sign in with the email address that received the invitation. If you are new to ManageX, create a participant account and verify your email first. Then register for the hackathon to create or join a team.</p>
+            <p className="text-sm text-slate-600">Sign in with the email address that received the invitation. If you are new to ManageX, create a participant account and verify your email first. {teamInviteToken ? 'You can then review and accept the team invitation. Registration happens when you join.' : 'Then register for the hackathon to create or join a team.'}</p>
             <div className="flex flex-wrap gap-3">
               <Link to="/auth/login" state={{ from: { pathname: invitationPath } }} className={buttonStyles({})}>Sign in</Link>
               <Link to="/auth/register" state={{ from: { pathname: invitationPath } }} className={buttonStyles({ variant: 'outline' })}>Create participant account</Link>
@@ -792,12 +811,15 @@ export function PublicEventDetailPage({
   const firstRoundFormat = eventRounds.find((round) => round.roundNumber === 1)?.format || 'legacy';
   const showGenericSubmission = !isHackathon || (roundsLoaded && firstRoundFormat === 'legacy');
   const scheduledRounds = eventRounds.filter((round) => !round.format || round.format === 'legacy' || round.format === 'presentation');
+  const participantExperience = Boolean(isHackathon && isRegistered);
+  const activityRounds = eventRounds.filter((round) => round.format && round.format !== 'legacy');
+  const relevantRound = activityRounds.find((round) => round.status !== 'completed') || activityRounds.at(-1);
   const sections = [
     { id: 'about' as const, label: 'Event details', detail: 'What to expect', icon: Calendar },
-    ...(isHackathon ? [{ id: 'team' as const, label: 'Your team', detail: myTeam ? 'Team ready' : isRegistered ? 'Next step' : 'Join first', icon: Users }] : []),
+    ...(isHackathon ? [{ id: 'team' as const, label: 'Your team', detail: myTeam ? `${myTeam.memberCount} member${myTeam.memberCount === 1 ? '' : 's'}` : isRegistered ? 'Find your team' : 'Join first', icon: Users }] : []),
     ...(isRegistered && showGenericSubmission ? [{ id: 'submission' as const, label: 'Submission', detail: mySubmission ? 'Saved' : canSubmitNow ? 'To do' : 'Unavailable', icon: FileText }] : []),
-    ...(isHackathon && isRegistered && eventRounds.some((round) => round.format && round.format !== 'legacy')
-      ? [{ id: 'rounds' as const, label: 'Rounds', detail: 'Your activities', icon: Layers }] : []),
+    ...(isHackathon && isRegistered && activityRounds.length
+      ? [{ id: 'rounds' as const, label: 'Rounds', detail: `${activityRounds.length} ${activityRounds.length === 1 ? 'round' : 'rounds'}`, icon: Layers }] : []),
     ...(isHackathon && isRegistered && myTeam && scheduledRounds.length > 0
       ? [{ id: 'schedule' as const, label: 'Schedule', detail: 'Your sessions', icon: Presentation }]
       : []),
@@ -812,18 +834,30 @@ export function PublicEventDetailPage({
         : { title: 'Explore the event', detail: 'Check the schedule and event details while registration is unavailable.', section: null }
     : isHackathon && !myTeam
       ? { title: 'Find your team', detail: 'Create a team, join an open team, or use an invitation code.', section: 'team' as EventSection }
-      : !showGenericSubmission && eventRounds.some((round) => round.format && round.format !== 'legacy')
-        ? { title: 'Check your rounds', detail: 'See the activities and deadlines set by the organiser.', section: 'rounds' as EventSection }
+      : !showGenericSubmission && relevantRound
+        ? { title: `Round ${relevantRound.roundNumber}: ${relevantRound.name}`, detail: relevantRound.status === 'pending' ? 'See what is coming and when this round opens.' : 'Review this round and its next action.', section: 'rounds' as EventSection }
       : !mySubmission && canSubmitNow
         ? { title: 'Prepare your submission', detail: 'Add your project details and links when you are ready.', section: 'submission' as EventSection }
         : mySubmission
           ? { title: 'Submission saved', detail: 'Your project is on file. Check your schedule and event updates here.', section: 'submission' as EventSection }
           : { title: 'Registration confirmed', detail: 'Check the event details and return when submissions are available.', section: null };
 
+  function openSection(section: EventSection) {
+    setActiveSection(section);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`event-section-panel-${section}`)?.scrollIntoView({
+        behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 'instant' : 'smooth',
+        block: 'start',
+      });
+    });
+  }
+
   return (
-    <div className="public-event-detail-page mx-auto max-w-6xl px-4 py-7 sm:px-8 sm:py-10">
+    <div className={`public-event-detail-page mx-auto px-4 py-7 sm:px-8 sm:py-10 ${participantExperience ? 'participant-event-experience max-w-7xl' : 'max-w-6xl'}`}>
+      <div className={participantExperience ? 'participant-experience-stage' : undefined}>
+      {participantExperience && <div className="participant-experience-backdrop" aria-hidden="true" />}
       {/* Top Back Navigation & Action Bar */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="participant-event-actions mb-6 flex flex-wrap items-center justify-between gap-3">
         <Link
           to="/events"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors"
@@ -832,14 +866,17 @@ export function PublicEventDetailPage({
           <span>All events</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={handleShare}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
-        >
-          <Share2 className="h-3.5 w-3.5 text-slate-400" />
-          <span>{copiedLink ? 'Link copied' : 'Share event'}</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {event.hasOrganiserContact
+            ? <Link to={`/events/${event.id}/contact`} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Contact organiser</Link>
+            : <span className="text-xs text-slate-500" title="The organiser has not enabled event questions">Organiser contact unavailable</span>}
+          <Link to={`/events/help/contact?category=event_report&eventId=${event.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Report event</Link>
+          <button type="button" onClick={handleShare}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors">
+            <Share2 className="h-3.5 w-3.5 text-slate-400" />
+            <span>{copiedLink ? 'Link copied' : 'Share event'}</span>
+          </button>
+        </div>
       </div>
 
           <header className="public-event-hero mb-7">
@@ -876,12 +913,7 @@ export function PublicEventDetailPage({
                 <Clock className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-slate-800">Event Schedule</div>
-                  <div>
-                    {formatDate(event.startAt)} – {formatDate(event.endAt)}
-                  </div>
-                  <div className="text-slate-500">
-                    {formatTime(event.startAt, event.timezone)}
-                  </div>
+                  <div>{formatEventRange(event.startAt, event.endAt, event.timezone)}</div>
                 </div>
               </div>
 
@@ -906,14 +938,14 @@ export function PublicEventDetailPage({
               </div>
             </div>
             </div>
-            <img className="public-event-hero-art" src="/art/public-event-hero.webp" alt="" aria-hidden="true" decoding="async" />
+            {!participantExperience && <img className="public-event-hero-art" src="/art/public-event-hero.webp" alt="" aria-hidden="true" decoding="async" />}
           </header>
 
       <section className="participant-hub" aria-labelledby="participant-hub-title">
         <div className="participant-hub-heading">
           <div>
             <p className="participant-hub-eyebrow">YOUR EVENT SPACE</p>
-            <h2 id="participant-hub-title">Your event dashboard</h2>
+            <h2 id="participant-hub-title">{participantExperience ? 'Your hackathon dashboard' : 'Your event dashboard'}</h2>
             <p>{isHackathon
               ? 'Move between event details, your team, submission and evaluation schedule.'
               : 'Find the event details and manage your registration and submission.'}</p>
@@ -922,8 +954,8 @@ export function PublicEventDetailPage({
             <span>{event.resultsPublishedAt || (isRegistered && mySubmission) ? 'Your progress' : isRegistered ? 'Your next step' : 'Get started'}</span>
             <strong>{nextStep.title}</strong>
             <p>{nextStep.detail}</p>
-            {nextStep.section && <button type="button" onClick={() => { if (nextStep.section) setActiveSection(nextStep.section); }}>
-              Open {nextStep.section === 'team' ? 'team' : nextStep.section === 'results' ? 'results' : 'submission'} <ArrowRight size={16} aria-hidden="true" />
+            {nextStep.section && <button type="button" onClick={() => { if (nextStep.section) openSection(nextStep.section); }}>
+              {nextStep.section === 'team' ? 'Open team' : nextStep.section === 'rounds' ? 'View rounds' : nextStep.section === 'results' ? 'View results' : 'Open submission'} <ArrowRight size={16} aria-hidden="true" />
             </button>}
             {!isRegistered && isEventOpenForRegistration && <button type="button" onClick={() => document.getElementById('event-registration')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
               View registration <ArrowRight size={16} aria-hidden="true" />
@@ -933,7 +965,7 @@ export function PublicEventDetailPage({
         <nav className="participant-section-nav" aria-label="Event sections">
           {sections.map(({ id, label, detail, icon: Icon }, index) => (
             <button key={id} id={`event-section-tab-${id}`} type="button" aria-pressed={selectedSection === id}
-              aria-controls={`event-section-panel-${id}`} onClick={() => setActiveSection(id)}>
+              aria-controls={`event-section-panel-${id}`} onClick={() => openSection(id)}>
               <span className="participant-section-index" aria-hidden="true">0{index + 1}</span>
               <Icon size={20} aria-hidden="true" />
               <strong>{label}</strong>
@@ -943,7 +975,7 @@ export function PublicEventDetailPage({
         </nav>
       </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="participant-workspace-grid grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside id="event-registration" aria-label="Event registration" className={`min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 ${isRegistered ? 'order-2' : 'order-1'} lg:order-none`}>
           <Card className="participant-registration-card border-t-2 border-t-brand-700 p-5">
             <CardHeader className="p-0 pb-4 border-b border-border">
@@ -1081,6 +1113,27 @@ export function PublicEventDetailPage({
               ) : (
                 /* 3. Authenticated & Not Registered / Withdrawn */
                 <div className="space-y-3 pt-2">
+                  {needsAcademicProfile && (
+                    <div className="rounded-lg border border-brand-200 bg-brand-50/40 p-4 space-y-3">
+                      <div>
+                        <p className="font-semibold text-slate-900">Your academic details</p>
+                        <p className="text-xs text-slate-600">Required for this hackathon. You can reuse these details for another event.</p>
+                      </div>
+                      {requiredAcademicFields.map((field) => (
+                        <label key={field} className="block text-sm font-medium text-slate-800">
+                          {academicLabels[field]} <span aria-hidden="true">*</span>
+                          <Input className="mt-1" value={academicProfile[field]}
+                            onChange={(change) => { setAcademicProfile((current) => ({ ...current, [field]: change.target.value })); setAcademicConfirmed(false); }}
+                            maxLength={field === 'studyYear' ? 40 : 200} disabled={academicLoading || isActionLoading} required />
+                        </label>
+                      ))}
+                      <label className="flex items-start gap-2 text-xs text-slate-700">
+                        <input type="checkbox" checked={academicConfirmed} disabled={academicLoading || isActionLoading}
+                          onChange={(change) => setAcademicConfirmed(change.target.checked)} className="mt-0.5" />
+                        I have reviewed these details and confirm they are correct for this event.
+                      </label>
+                    </div>
+                  )}
                   {registration?.status === 'withdrawn' && (
                     <div className="rounded-md bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-800">
                       You previously withdrew from this event. You can re-register while registration remains open.
@@ -1104,7 +1157,7 @@ export function PublicEventDetailPage({
                   ) : (
                     <Button
                       onClick={handleRegister}
-                      disabled={isActionLoading}
+                      disabled={isActionLoading || academicLoading}
                       className="w-full justify-center"
                     >
                       {isActionLoading
@@ -1313,10 +1366,10 @@ export function PublicEventDetailPage({
                         Sent Invitations ({teamInvitations.length})
                       </div>
                       {generatedTokenNotice && (
-                        <Alert variant="info" title="Invitation code">
+                        <Alert variant="info" title="Invitation link">
                           <p className="font-mono text-xs select-all text-slate-800 break-all">{generatedTokenNotice}</p>
                           <p className="text-xs mt-1 text-slate-500">
-                            Share this code with the participant you invited. It expires in 7 days.
+                            Share this link with the person you invited. It expires in 7 days.
                           </p>
                         </Alert>
                       )}
@@ -1370,14 +1423,35 @@ export function PublicEventDetailPage({
               ) : !isRegistered ? (
                 /* View 2: User is NOT registered */
                 <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-600">
-                  <p className="font-medium text-slate-800 mb-1">Register to join a team</p>
-                  <p>
-                    Once you register for this hackathon, you can create or join a team.
-                  </p>
+                  {teamInviteToken ? <>
+                    <p className="font-medium text-slate-800 mb-1">You have a team invitation</p>
+                    <p className="mb-3">Review the hackathon details and rules before accepting. Accepting registers you for this event and adds you to the team if registration and team places are available.</p>
+                    <Button type="button" variant="primary" isLoading={isAcceptingToken} onClick={() => handleAcceptToken(teamInviteToken)}>
+                      Accept invitation and join team
+                    </Button>
+                  </> : myPendingInvites.length > 0 ? <>
+                    <p className="font-medium text-slate-800 mb-2">Your team invitations</p>
+                    <p className="mb-3">Accepting an invitation registers you for this hackathon and joins the team if places are available.</p>
+                    <div className="space-y-2">
+                      {myPendingInvites.map((inv) => <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-3">
+                        <span className="font-semibold">{inv.teamName}</span>
+                        <Button type="button" variant="primary" isLoading={isAcceptingToken} onClick={() => handleAcceptToken(inv.id)}>Accept and join</Button>
+                      </div>)}
+                    </div>
+                  </> : <>
+                    <p className="font-medium text-slate-800 mb-1">Register to join a team</p>
+                    <p>Once you register for this hackathon, you can create or join a team.</p>
+                  </>}
                 </div>
               ) : (
                 /* View 3: User IS registered, NOT in a team */
                 <div className="space-y-4">
+                  {teamInviteToken && <div className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-xs text-slate-700">
+                    <p className="font-semibold mb-2">You have a team invitation</p>
+                    <Button type="button" variant="primary" isLoading={isAcceptingToken} onClick={() => handleAcceptToken(teamInviteToken)}>
+                      Accept invitation and join team
+                    </Button>
+                  </div>}
                   {/* Received Invitations Banner */}
                   {myPendingInvites.length > 0 && (
                     <div className="p-3.5 rounded-lg bg-brand-50 border border-brand-200 text-xs text-brand-900 space-y-2">
@@ -1402,7 +1476,7 @@ export function PublicEventDetailPage({
                                 size="sm"
                                 variant="primary"
                                 className="text-xs"
-                                onClick={() => handleJoinTeam(inv.teamId)}
+                                onClick={() => handleAcceptToken(inv.id)}
                               >
                                 Join Team
                               </Button>
@@ -1813,6 +1887,8 @@ export function PublicEventDetailPage({
         </div>
       </div>
 
+      </div>
+
       {/* Create Team Dialog */}
       <Dialog
         isOpen={showCreateTeamModal}
@@ -1884,7 +1960,7 @@ export function PublicEventDetailPage({
         isOpen={showInviteModal}
         onClose={() => !isInviting && setShowInviteModal(false)}
         title="Invite Team Member"
-        description="Enter the email address of a registered participant. An invitation valid for 7 days will be created."
+        description="Enter your teammate's email address. They can create an account and join after opening the invitation link. The link expires in 7 days."
       >
         <form onSubmit={handleSendInvite} className="space-y-4">
           <FormField htmlFor="invite-email" label="Participant Email" required>
@@ -1914,7 +1990,7 @@ export function PublicEventDetailPage({
               isLoading={isInviting}
               disabled={!inviteEmail.trim()}
             >
-              Create invitation
+              Send invitation
             </Button>
           </div>
         </form>

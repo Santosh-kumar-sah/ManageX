@@ -28,6 +28,26 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
 
   afterEach(() => vi.useRealTimers());
 
+  it('separates organiser questions from event reports', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: null, isLoading: false, isAuthenticated: false, refreshUser: vi.fn(), logout: vi.fn(),
+    });
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/events/417894a6-bed0-40a5-a435-03377c4892e7']}>
+        <Routes><Route path="/events/:eventId" element={<PublicEventDetailPage initialLoading={false} initialEvent={{
+          id: '417894a6-bed0-40a5-a435-03377c4892e7', organisationId: 'org-1', title: 'Community event',
+          slug: 'community-event', eventType: 'general_event', status: 'published', visibility: 'public',
+          startAt: '2026-12-15T09:00:00Z', endAt: '2026-12-15T17:00:00Z', timezone: 'UTC',
+          locationType: 'virtual', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+          hasOrganiserContact: true,
+        }} />}/></Routes>
+      </MemoryRouter>
+    );
+    expect(html).toContain('Contact organiser');
+    expect(html).toContain('Report event');
+    expect(html).toContain('/events/help/contact?category=event_report');
+  });
+
   it('1. Renders loading state initially', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
       user: null,
@@ -67,6 +87,54 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     expect(html).toContain('Create participant account');
     expect(html).toContain('register for the hackathon');
     expect(html).not.toContain('Event unavailable');
+  });
+
+  it('shows an invited, unregistered participant a single accept-and-join action', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: { id: 'usr-invite', fullName: 'New teammate', email: 'new@example.com',
+        isPlatformAdmin: false, status: 'active' },
+      isLoading: false, isAuthenticated: true, refreshUser: vi.fn(), logout: vi.fn(),
+    });
+    const event = {
+      id: '417894a6-bed0-40a5-a435-03377c4892e7', organisationId: 'org-1',
+      title: 'Private Hackathon', slug: 'private-hackathon', eventType: 'hackathon' as const,
+      status: 'published' as const, visibility: 'private' as const,
+      startAt: '2026-12-15T09:00:00Z', endAt: '2026-12-16T17:00:00Z',
+      timezone: 'UTC', locationType: 'virtual' as const,
+      createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+    };
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={[`/events/${event.id}?invited=1#teamInvite=${'a'.repeat(64)}`]}>
+        <Routes><Route path="/events/:eventId" element={
+          <PublicEventDetailPage initialEvent={event} initialLoading={false} />
+        } /></Routes>
+      </MemoryRouter>
+    );
+    expect(html).toContain('Accept invitation and join team');
+    expect(html).toContain('Accepting registers you for this event');
+  });
+
+  it('shows required academic fields and confirmation before registration', () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: { id: 'participant', fullName: 'Participant', email: 'participant@example.com',
+        isPlatformAdmin: false, status: 'active' },
+      isLoading: false, isAuthenticated: true, refreshUser: vi.fn(), logout: vi.fn(),
+    });
+    const html = renderToStaticMarkup(
+      <MemoryRouter initialEntries={['/events/event-1']}><Routes><Route path="/events/:eventId" element={
+        <PublicEventDetailPage initialEvent={{
+          id: 'event-1', organisationId: 'org-1', title: 'Hackathon', slug: 'hackathon',
+          eventType: 'hackathon', status: 'published', visibility: 'public',
+          startAt: '2026-12-15T09:00:00Z', endAt: '2026-12-16T17:00:00Z',
+          timezone: 'UTC', locationType: 'virtual', createdAt: '2026-12-01T00:00:00Z',
+          updatedAt: '2026-12-01T00:00:00Z', requiredAcademicFields: ['institution', 'course'],
+        }} initialLoading={false} />
+      } /></Routes></MemoryRouter>
+    );
+    expect(html).toContain('Your academic details');
+    expect(html).toContain('Institution');
+    expect(html).toContain('Course or programme');
+    expect(html).toContain('confirm they are correct');
   });
 
   it('2. Shows unauthenticated external participant sign-in call to action', () => {
@@ -372,7 +440,9 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     );
 
     expect(html).toContain('Hackathon Teams');
-    expect(html).toContain('Your event dashboard');
+    expect(html).toContain('Your hackathon dashboard');
+    expect(html).toContain('participant-event-experience');
+    expect(html).toContain('participant-experience-backdrop');
     expect(html).toContain('aria-label="Event sections"');
     expect(html).toContain('id="event-section-tab-team"');
     expect(html).toContain('id="event-section-tab-submission"');
@@ -883,5 +953,6 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     expect(html).not.toContain('id="event-section-tab-team"');
     expect(html).not.toContain('id="event-section-tab-schedule"');
     expect(html).toContain('Project Submission');
+    expect(html).not.toContain('participant-experience-backdrop');
   });
 });
