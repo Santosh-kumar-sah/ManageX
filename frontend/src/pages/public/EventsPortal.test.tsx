@@ -109,7 +109,7 @@ describe('Event Portal & Student Experience Suite', () => {
   });
 
   describe('EventsPortalHomePage', () => {
-    it('keeps the whole event card linked to its public detail with real event details', () => {
+    it('keeps the event row linked to its public detail with real event details', () => {
       const html = renderToStaticMarkup(
         <MemoryRouter>
           <ul>
@@ -131,6 +131,8 @@ describe('Event Portal & Student Experience Suite', () => {
       expect(html).toContain('Hosted by Kumar Enterprises');
       expect(html).toContain('200 places');
       expect(html).toContain('Hybrid');
+      expect(html).toContain('public-event-row-action');
+      expect(html).not.toContain('/art/public-event-card.webp');
     });
 
     it('4. Renders portal hero and search inputs', () => {
@@ -141,6 +143,7 @@ describe('Event Portal & Student Experience Suite', () => {
       );
 
       expect(html).toContain('Events &amp; hackathons');
+      expect(html).toContain('Find your next event');
       expect(html).toContain('Search public events');
       expect(html).toContain('for="public-event-search"');
       expect(html).toContain('aria-pressed="true"');

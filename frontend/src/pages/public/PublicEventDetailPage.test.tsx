@@ -443,6 +443,9 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     expect(html).toContain('Your hackathon dashboard');
     expect(html).toContain('participant-event-experience');
     expect(html).toContain('participant-experience-backdrop');
+    expect(html).toContain('participant-section-tabs');
+    expect(html).toContain('id="event-section-tab-overview"');
+    expect(html).toContain('id="event-section-panel-overview"');
     expect(html).toContain('aria-label="Event sections"');
     expect(html).toContain('id="event-section-tab-team"');
     expect(html).toContain('id="event-section-tab-submission"');
@@ -921,6 +924,8 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
 
     expect(html).toContain('participant-evaluation-section');
     expect(html).toContain('id="event-section-tab-schedule"');
+    expect(html).toContain('Round 1: Pitch Showcase');
+    expect(html).toContain('Under review');
     expect(html).toContain('Evaluation Schedule');
   });
 
@@ -949,6 +954,7 @@ describe('PublicEventDetailPage — Public Details & External Registration', () 
     );
 
     expect(html).toContain('id="event-section-tab-about"');
+    expect(html).not.toContain('id="event-section-tab-overview"');
     expect(html).toContain('id="event-section-tab-submission"');
     expect(html).not.toContain('id="event-section-tab-team"');
     expect(html).not.toContain('id="event-section-tab-schedule"');

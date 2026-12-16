@@ -54,7 +54,7 @@ import { FormField } from '@/components/ui/FormField';
 import './publicEvents.css';
 import { loadEventWithParticipantFallback } from './participantEventAccess';
 
-type EventSection = 'about' | 'team' | 'submission' | 'rounds' | 'schedule' | 'results';
+type EventSection = 'overview' | 'about' | 'team' | 'submission' | 'rounds' | 'schedule' | 'results';
 type AcademicProfile = { institution: string; course: string; studyYear: string };
 const academicLabels: Record<keyof AcademicProfile, string> = {
   institution: 'Institution', course: 'Course or programme', studyYear: 'Year of study',
@@ -148,7 +148,7 @@ export function PublicEventDetailPage({
   const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null);
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [activeSection, setActiveSection] = useState<EventSection>(teamInviteToken ? 'team' : 'about');
+  const [activeSection, setActiveSection] = useState<EventSection>(teamInviteToken ? 'team' : 'overview');
   const eventRequestId = useRef(0);
 
   // 1. Fetch public event details
@@ -814,7 +814,9 @@ export function PublicEventDetailPage({
   const participantExperience = Boolean(isHackathon && isRegistered);
   const activityRounds = eventRounds.filter((round) => round.format && round.format !== 'legacy');
   const relevantRound = activityRounds.find((round) => round.status !== 'completed') || activityRounds.at(-1);
+  const overviewRounds = [...eventRounds].sort((first, second) => first.roundNumber - second.roundNumber);
   const sections = [
+    ...(participantExperience ? [{ id: 'overview' as const, label: 'Overview', detail: 'Your progress', icon: Layers }] : []),
     { id: 'about' as const, label: 'Event details', detail: 'What to expect', icon: Calendar },
     ...(isHackathon ? [{ id: 'team' as const, label: 'Your team', detail: myTeam ? `${myTeam.memberCount} member${myTeam.memberCount === 1 ? '' : 's'}` : isRegistered ? 'Find your team' : 'Join first', icon: Users }] : []),
     ...(isRegistered && showGenericSubmission ? [{ id: 'submission' as const, label: 'Submission', detail: mySubmission ? 'Saved' : canSubmitNow ? 'To do' : 'Unavailable', icon: FileText }] : []),
@@ -825,7 +827,7 @@ export function PublicEventDetailPage({
       : []),
     ...(event.resultsPublishedAt ? [{ id: 'results' as const, label: 'Results', detail: 'Published', icon: Trophy }] : []),
   ];
-  const selectedSection = sections.some((section) => section.id === activeSection) ? activeSection : 'about';
+  const selectedSection = sections.some((section) => section.id === activeSection) ? activeSection : participantExperience ? 'overview' : 'about';
   const nextStep = event.resultsPublishedAt
     ? { title: 'Results are available', detail: 'See the results published by the organiser.', section: 'results' as EventSection }
     : !isRegistered
@@ -851,6 +853,18 @@ export function PublicEventDetailPage({
       });
     });
   }
+
+  const sectionNavigation = <nav className={`participant-section-nav ${participantExperience ? 'participant-section-tabs' : ''}`} aria-label="Event sections">
+    {sections.map(({ id, label, detail, icon: Icon }, index) => (
+      <button key={id} id={`event-section-tab-${id}`} type="button" aria-pressed={selectedSection === id}
+        aria-controls={`event-section-panel-${id}`} onClick={() => openSection(id)}>
+        <span className="participant-section-index" aria-hidden="true">0{index + 1}</span>
+        <Icon size={20} aria-hidden="true" />
+        <strong>{label}</strong>
+        <small>{detail}</small>
+      </button>
+    ))}
+  </nav>;
 
   return (
     <div className={`public-event-detail-page mx-auto px-4 py-7 sm:px-8 sm:py-10 ${participantExperience ? 'participant-event-experience max-w-7xl' : 'max-w-6xl'}`}>
@@ -941,7 +955,10 @@ export function PublicEventDetailPage({
             {!participantExperience && <img className="public-event-hero-art" src="/art/public-event-hero.webp" alt="" aria-hidden="true" decoding="async" />}
           </header>
 
-      <section className="participant-hub" aria-labelledby="participant-hub-title">
+      {participantExperience ? <div className="participant-tabs-shell">
+        {sectionNavigation}
+        <span className="participant-registration-indicator"><CheckCircle2 size={16} aria-hidden="true" /> Registration confirmed</span>
+      </div> : <section className="participant-hub" aria-labelledby="participant-hub-title">
         <div className="participant-hub-heading">
           <div>
             <p className="participant-hub-eyebrow">YOUR EVENT SPACE</p>
@@ -962,18 +979,8 @@ export function PublicEventDetailPage({
             </button>}
           </div>
         </div>
-        <nav className="participant-section-nav" aria-label="Event sections">
-          {sections.map(({ id, label, detail, icon: Icon }, index) => (
-            <button key={id} id={`event-section-tab-${id}`} type="button" aria-pressed={selectedSection === id}
-              aria-controls={`event-section-panel-${id}`} onClick={() => openSection(id)}>
-              <span className="participant-section-index" aria-hidden="true">0{index + 1}</span>
-              <Icon size={20} aria-hidden="true" />
-              <strong>{label}</strong>
-              <small>{detail}</small>
-            </button>
-          ))}
-        </nav>
-      </section>
+        {sectionNavigation}
+      </section>}
 
       <div className="participant-workspace-grid grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <aside id="event-registration" aria-label="Event registration" className={`min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 ${isRegistered ? 'order-2' : 'order-1'} lg:order-none`}>
@@ -1177,6 +1184,45 @@ export function PublicEventDetailPage({
           </Card>
         </aside>
         <div className={`min-w-0 lg:col-start-1 lg:row-start-1 ${isRegistered ? 'order-1' : 'order-2'} lg:order-none`}>
+          {participantExperience && <section id="event-section-panel-overview" role="region" aria-labelledby="event-section-tab-overview"
+            hidden={selectedSection !== 'overview'} className="participant-section-panel participant-overview-panel">
+            <div className="participant-overview-heading">
+              <p className="participant-overview-eyebrow">Your hackathon dashboard</p>
+              <h2>Your progress</h2>
+              <p>See your rounds, team and next action in one place.</p>
+            </div>
+            <div className="participant-overview-main">
+              <div className="participant-round-timeline" aria-label="Competition rounds">
+                {overviewRounds.length ? overviewRounds.map((round) => <div key={round.id} className="participant-round-step">
+                  <span className="participant-round-step-number" aria-hidden="true">{round.roundNumber}</span>
+                  <div>
+                    <h3>Round {round.roundNumber}: {round.name}</h3>
+                    <p>{round.format === 'mcq' ? 'MCQ test' : round.format === 'idea' ? 'Idea submission' : round.format === 'project' ? 'Project submission' : round.format === 'presentation' ? 'Presentation' : 'Judged round'}</p>
+                  </div>
+                  <span className={`participant-round-status participant-round-status-${round.status}`}>
+                    {round.status === 'pending' ? 'Not open yet' : round.status === 'open' ? 'Open' : round.status === 'judging' ? 'Under review' : 'Completed'}
+                  </span>
+                </div>) : <p className="participant-round-empty">The organiser has not announced any rounds yet.</p>}
+              </div>
+              <div className="participant-overview-next">
+                <p className="participant-overview-eyebrow">Your next step</p>
+                <h3>{nextStep.title}</h3>
+                <p>{nextStep.detail}</p>
+                {nextStep.section && <button type="button" onClick={() => { if (nextStep.section) openSection(nextStep.section); }}>
+                  {nextStep.section === 'team' ? 'Open team' : nextStep.section === 'rounds' ? 'View rounds' : nextStep.section === 'results' ? 'View results' : 'Open submission'}
+                  <ArrowRight size={16} aria-hidden="true" />
+                </button>}
+              </div>
+            </div>
+            <div className="participant-overview-team">
+              <div className="participant-overview-team-icon"><Users size={22} aria-hidden="true" /></div>
+              <div>
+                <h3>{myTeam ? myTeam.name : 'Your team'}</h3>
+                <p>{myTeam ? `${myTeam.memberCount} ${myTeam.memberCount === 1 ? 'member' : 'members'} in your team` : 'Create a team, join an open team or accept an invitation.'}</p>
+              </div>
+              <button type="button" onClick={() => openSection('team')}>Manage team <ArrowRight size={16} aria-hidden="true" /></button>
+            </div>
+          </section>}
           <div id="event-section-panel-about" role="region" aria-labelledby="event-section-tab-about" hidden={selectedSection !== 'about'} className="participant-section-panel space-y-5">
           {/* About / Description */}
           <Card className="p-6 space-y-4">
