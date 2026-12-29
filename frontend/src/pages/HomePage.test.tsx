@@ -34,4 +34,12 @@ describe('ManageX homepage', () => {
       expect(html).toContain(`href="/modules#${id}"`);
     }
   });
+
+  it('lists the primary audiences in a clean editorial section', () => {
+    const html = renderHome();
+    expect(html).toContain('Who it’s for');
+    expect(html).toContain('Colleges &amp; student clubs');
+    expect(html).toContain('Hackathon organisers');
+    expect(html).toContain('Growing teams');
+  });
 });

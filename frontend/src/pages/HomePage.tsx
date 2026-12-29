@@ -23,6 +23,21 @@ const chapters = [
   },
 ] as const;
 
+const audiences = [
+  {
+    name: 'Colleges & student clubs',
+    useCase: 'Run campus events, coordinate committee meetings and track member tasks in one shared workspace.',
+  },
+  {
+    name: 'Hackathon organisers',
+    useCase: 'Manage registrations, teams, multi-round judging and result publication without spreadsheets.',
+  },
+  {
+    name: 'Growing teams',
+    useCase: 'Plan structured meetings, keep confidential minutes and follow every project task to completion.',
+  },
+] as const;
+
 const questions = [
   ['Can we start with just one tool?', 'Yes. Your organisation can use events, meetings or projects on their own. An administrator can enable the other tools when your team needs them.'],
   ['How do I join a public event?', 'Browse events, open the event you want and check its registration dates. Sign in with your verified account to register while places are available.'],
@@ -102,6 +117,21 @@ export function HomePage() {
           </section>
         ))}
       </div>
+
+      <section className="home-audience" aria-labelledby="audience-heading">
+        <div className="home-audience-intro">
+          <h2 id="audience-heading">Who it’s for</h2>
+          <p>One workspace for organisations that bring people, schedules and delivery together.</p>
+        </div>
+        <dl className="audience-list">
+          {audiences.map(({ name, useCase }) => (
+            <div key={name} className="audience-row">
+              <dt>{name}</dt>
+              <dd>{useCase}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       <section className="home-questions" aria-labelledby="faq-heading">
         <h2 id="faq-heading">Common questions</h2>
