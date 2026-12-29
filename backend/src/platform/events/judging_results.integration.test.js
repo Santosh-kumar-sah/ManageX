@@ -33,13 +33,11 @@ describe('Phase 6D — Judge Assignments, Scoring & Results Publication Suite', 
   const csrfCookie = `${CSRF_COOKIE_NAME}=${csrfToken}`;
 
   let orgAId;
-  let orgBId;
   let hackathonEventId;
   let submissionAId;
   let submissionBId;
   let criterionInnovationId;
   let criterionTechId;
-  let judgeAssignmentAId;
 
   before(async () => {
     // 1. Create verified users
@@ -99,7 +97,7 @@ describe('Phase 6D — Judge Assignments, Scoring & Results Publication Suite', 
       .set('Cookie', [orgBCookie, csrfCookie])
       .set('X-CSRF-Token', csrfToken)
       .send({ name: `Hackathon Org B ${runTag}` });
-    orgBId = orgBRes.body.data.organisation.id;
+    assert.equal(orgBRes.status, 201);
 
     // Enable Events module in Org A
     await request(app)
@@ -269,7 +267,6 @@ describe('Phase 6D — Judge Assignments, Scoring & Results Publication Suite', 
     assert.equal(res.body.success, true);
     assert.equal(res.body.data.assignment.judgeUserId, judgeAId);
     assert.equal(res.body.data.assignment.submissionId, null);
-    judgeAssignmentAId = res.body.data.assignment.id;
   });
 
   it('5. EVT-008: Event manager assigns Judge Bob to all submissions in event', async () => {

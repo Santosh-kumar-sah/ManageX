@@ -33,7 +33,6 @@ describe('ManageX Events — RBAC, Public & Participant Boundary Regression Suit
 
   // Organisations
   let orgAId;
-  let orgASlug;
   let orgBId;
 
   // Events
@@ -95,7 +94,6 @@ describe('ManageX Events — RBAC, Public & Participant Boundary Regression Suit
         RETURNING id, slug
       `);
       orgAId = orgARes.rows[0].id;
-      orgASlug = orgARes.rows[0].slug;
 
       const orgBRes = await client.query(`
         INSERT INTO organisations (name, slug, status)
@@ -117,8 +115,8 @@ describe('ManageX Events — RBAC, Public & Participant Boundary Regression Suit
       // - Org A Owner: Owner in Org A
       // - Org A Member: Member in Org A without event management permissions
       // - Org B Member: Member in Org B
-      const ownerRoleRes = await client.query(`SELECT id FROM roles WHERE slug = 'organisation_owner'`);
-      const memberRoleRes = await client.query(`SELECT id FROM roles WHERE slug = 'organisation_member'`);
+      const ownerRoleRes = await client.query('SELECT id FROM roles WHERE slug = \'organisation_owner\'');
+      const memberRoleRes = await client.query('SELECT id FROM roles WHERE slug = \'organisation_member\'');
 
       const memOwnerRes = await client.query(`
         INSERT INTO organisation_memberships (organisation_id, user_id, status)

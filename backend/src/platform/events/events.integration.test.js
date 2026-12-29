@@ -13,7 +13,6 @@ import { hashPassword } from '../auth/passwords.js';
 import { createSession, SESSION_COOKIE_NAME } from '../auth/sessionService.js';
 
 describe('Phase 6A — Events Core, Lifecycle & Visibility Suite', () => {
-  let pool;
   let ownerUserId, memberUserId, crossTenantUserId;
   let ownerCookie, memberCookie, crossTenantCookie;
   let csrfCookie = '';
@@ -23,7 +22,7 @@ describe('Phase 6A — Events Core, Lifecycle & Visibility Suite', () => {
   const testState = {};
 
   before(async () => {
-    pool = getPool();
+    getPool();
 
     // 1. Create test users inside system transaction
     const passwordHash = await hashPassword('SecurePassword123!');
@@ -38,7 +37,7 @@ describe('Phase 6A — Events Core, Lifecycle & Visibility Suite', () => {
         await client.query("DELETE FROM organisation_memberships WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Phase6A%') OR user_id = ANY($1)", [prevUserIds]);
         await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Phase6A%')");
         await client.query("DELETE FROM organisations WHERE name LIKE 'Phase6A%'");
-        await client.query("DELETE FROM users WHERE id = ANY($1)", [prevUserIds]);
+        await client.query('DELETE FROM users WHERE id = ANY($1)', [prevUserIds]);
       }
 
       const res = await client.query(`

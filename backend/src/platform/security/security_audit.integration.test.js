@@ -18,10 +18,8 @@ import { getPool } from '../database/pool.js';
 import { withSystemTransaction, withTenantTransaction } from '../database/transaction.js';
 import { hashPassword, verifyPassword } from '../auth/passwords.js';
 import { createSession, SESSION_COOKIE_NAME } from '../auth/sessionService.js';
-import { CSRF_COOKIE_NAME } from '../middleware/csrf.js';
 
 describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite', () => {
-  let pool;
   let userAId, userBId, userAEmail, userBEmail;
   let userACookie, userBCookie;
   let csrfCookie = '';
@@ -31,7 +29,7 @@ describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite'
   let eventAId, meetingAId, projectAId, taskAId;
 
   before(async () => {
-    pool = getPool();
+    getPool();
 
     // 1. Create clean test users in separate tenants
     const passwordHash = await hashPassword('SecurePass123!');
@@ -41,11 +39,16 @@ describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite'
     await withSystemTransaction(async (client) => {
       // Clean up previous test users and organisations if any
       const prevUsers = await client.query(
-        "SELECT id FROM users WHERE email IN ($1, $2)",
+        'SELECT id FROM users WHERE email IN ($1, $2)',
         [userAEmail, userBEmail]
       );
       const prevUserIds = prevUsers.rows.map((r) => r.id);
       if (prevUserIds.length > 0) {
+        const staleOrganisations = await client.query("SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%'");
+        for (const { id } of staleOrganisations.rows) {
+          await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [id]);
+          await client.query('DELETE FROM meetings WHERE organisation_id = $1', [id]);
+        }
         await client.query("DELETE FROM task_comments WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM tasks WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM project_members WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
@@ -53,14 +56,13 @@ describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite'
         await client.query("DELETE FROM meeting_action_items WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM meeting_notes WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM meeting_attendees WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
-        await client.query("DELETE FROM meetings WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM event_registrations WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM events WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM membership_roles WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM organisation_memberships WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%') OR user_id = ANY($1)", [prevUserIds]);
         await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id IN (SELECT id FROM organisations WHERE name LIKE 'Sec10 Org%')");
         await client.query("DELETE FROM organisations WHERE name LIKE 'Sec10 Org%'");
-        await client.query("DELETE FROM users WHERE id = ANY($1)", [prevUserIds]);
+        await client.query('DELETE FROM users WHERE id = ANY($1)', [prevUserIds]);
       }
 
       const res = await client.query(`
@@ -175,28 +177,29 @@ describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite'
   after(async () => {
     await withSystemTransaction(async (client) => {
       if (orgAId) {
-        await client.query("DELETE FROM task_comments WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM tasks WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM project_members WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM projects WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM meeting_action_items WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM meeting_notes WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM meeting_attendees WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM meetings WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM event_registrations WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM events WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM membership_roles WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM organisation_memberships WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id = $1", [orgAId]);
-        await client.query("DELETE FROM organisations WHERE id = $1", [orgAId]);
+        await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [orgAId]);
+        await client.query('DELETE FROM task_comments WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM tasks WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM project_members WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM projects WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM meeting_action_items WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM meeting_notes WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM meeting_attendees WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM meetings WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM event_registrations WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM events WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM membership_roles WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM organisation_memberships WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM organisation_module_entitlements WHERE organisation_id = $1', [orgAId]);
+        await client.query('DELETE FROM organisations WHERE id = $1', [orgAId]);
       }
       if (orgBId) {
-        await client.query("DELETE FROM membership_roles WHERE organisation_id = $1", [orgBId]);
-        await client.query("DELETE FROM organisation_memberships WHERE organisation_id = $1", [orgBId]);
-        await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id = $1", [orgBId]);
-        await client.query("DELETE FROM organisations WHERE id = $1", [orgBId]);
+        await client.query('DELETE FROM membership_roles WHERE organisation_id = $1', [orgBId]);
+        await client.query('DELETE FROM organisation_memberships WHERE organisation_id = $1', [orgBId]);
+        await client.query('DELETE FROM organisation_module_entitlements WHERE organisation_id = $1', [orgBId]);
+        await client.query('DELETE FROM organisations WHERE id = $1', [orgBId]);
       }
-      await client.query("DELETE FROM users WHERE email IN ($1, $2)", [userAEmail, userBEmail]);
+      await client.query('DELETE FROM users WHERE email IN ($1, $2)', [userAEmail, userBEmail]);
     });
   });
 
@@ -292,7 +295,7 @@ describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite'
     const sqliPayloads = [
       "' OR '1'='1",
       "'; DROP TABLE users; --",
-      "1 UNION SELECT null, null, null--",
+      '1 UNION SELECT null, null, null--',
       "admin'--",
       "' OR 1=1/*",
     ];
@@ -321,9 +324,9 @@ describe('Phase 10 — Cross-Cutting Security Audit, Fuzzing & RLS Matrix Suite'
   it('7. SEC-002: XSS script vectors in task comments and project names are safely stored as text', async () => {
     const xssPayloads = [
       "<script>alert('xss')</script>",
-      "<img src=x onerror=alert(1)>",
-      "javascript:alert(document.cookie)",
-      "<svg onload=alert(1)>",
+      '<img src=x onerror=alert(1)>',
+      'javascript:alert(document.cookie)',
+      '<svg onload=alert(1)>',
     ];
 
     for (const xss of xssPayloads) {

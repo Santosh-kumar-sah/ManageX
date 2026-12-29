@@ -44,7 +44,7 @@ export async function createScoringCriterion(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify event exists
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -55,7 +55,7 @@ export async function createScoringCriterion(
     // If roundId is specified, verify round exists in event
     if (roundId) {
       const roundRes = await client.query(
-        `SELECT id FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+        'SELECT id FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
         [roundId, eventId, organisationId]
       );
       if (roundRes.rows.length === 0) {
@@ -65,8 +65,8 @@ export async function createScoringCriterion(
 
     // 2. Criteria changes after scoring starts must be blocked (EVT-008)
     const scoreCountSql = roundId
-      ? `SELECT COUNT(*)::int AS count FROM event_scores WHERE round_id = $1`
-      : `SELECT COUNT(*)::int AS count FROM event_scores WHERE event_id = $1`;
+      ? 'SELECT COUNT(*)::int AS count FROM event_scores WHERE round_id = $1'
+      : 'SELECT COUNT(*)::int AS count FROM event_scores WHERE event_id = $1';
     const scoreCountParams = roundId ? [roundId] : [eventId];
 
     const scoreCountRes = await client.query(scoreCountSql, scoreCountParams);
@@ -187,7 +187,7 @@ export async function deleteScoringCriterion(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const scoreCountRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_scores WHERE criterion_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_scores WHERE criterion_id = $1',
       [criterionId]
     );
 
@@ -243,7 +243,7 @@ export async function assignJudge(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify event exists
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -253,7 +253,7 @@ export async function assignJudge(
 
     // 2. Verify target user exists and is eligible (must be org member or active user)
     const judgeUserRes = await client.query(
-      `SELECT id, email, full_name, status FROM users WHERE id = $1`,
+      'SELECT id, email, full_name, status FROM users WHERE id = $1',
       [judgeUserId]
     );
 
@@ -269,7 +269,7 @@ export async function assignJudge(
     // 3. Verify round if round-scoped assignment (Phase 02D)
     if (roundId) {
       const roundRes = await client.query(
-        `SELECT id FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+        'SELECT id FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
         [roundId, eventId, organisationId]
       );
       if (roundRes.rows.length === 0) {
@@ -280,7 +280,7 @@ export async function assignJudge(
     // 4. Verify submission if submission-specific assignment
     if (submissionId) {
       const subRes = await client.query(
-        `SELECT id, round_id FROM event_submissions WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+        'SELECT id, round_id FROM event_submissions WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
         [submissionId, eventId, organisationId]
       );
       if (subRes.rows.length === 0) {
@@ -433,7 +433,7 @@ export async function listJudgeWork(organisationId, eventId, judgeUserId) {
   return withTenantTransaction({ organisationId, userId: judgeUserId }, async (client) => {
     // 1. Fetch judge's assignments for this event
     const assignRes = await client.query(
-      `SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2`,
+      'SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2',
       [eventId, judgeUserId]
     );
 
@@ -477,7 +477,7 @@ export async function listJudgeWork(organisationId, eventId, judgeUserId) {
 
     // 3. Fetch criteria
     const critRes = await client.query(
-      `SELECT * FROM event_scoring_criteria WHERE event_id = $1 AND organisation_id = $2 ORDER BY order_index ASC`,
+      'SELECT * FROM event_scoring_criteria WHERE event_id = $1 AND organisation_id = $2 ORDER BY order_index ASC',
       [eventId, organisationId]
     );
     const criteria = critRes.rows.map((c) => ({
@@ -490,7 +490,7 @@ export async function listJudgeWork(organisationId, eventId, judgeUserId) {
 
     // 4. Fetch existing scores submitted by this judge
     const scoresRes = await client.query(
-      `SELECT * FROM event_scores WHERE event_id = $1 AND judge_user_id = $2`,
+      'SELECT * FROM event_scores WHERE event_id = $1 AND judge_user_id = $2',
       [eventId, judgeUserId]
     );
 
@@ -682,7 +682,7 @@ export async function submitEvaluationSessionScores(
       judgeUserId
     );
     const eventRes = await client.query(
-      `SELECT status FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT status FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
     if (eventRes.rows.length === 0) throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
@@ -691,7 +691,7 @@ export async function submitEvaluationSessionScores(
     }
 
     const roundRes = await client.query(
-      `SELECT status FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT status FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
     if (roundRes.rows.length > 0 && roundRes.rows[0].status === 'completed') {
@@ -785,7 +785,7 @@ export async function submitJudgeScores(
   return withTenantTransaction({ organisationId, userId: judgeUserId }, async (client) => {
     // 1. Verify Event status permits judging: in_progress or completed (EVT-008)
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -803,7 +803,7 @@ export async function submitJudgeScores(
 
     // 2. Verify submission exists first to obtain round_id
     const subRes = await client.query(
-      `SELECT id, round_id FROM event_submissions WHERE id = $1 AND event_id = $2`,
+      'SELECT id, round_id FROM event_submissions WHERE id = $1 AND event_id = $2',
       [submissionId, eventId]
     );
 
@@ -816,7 +816,7 @@ export async function submitJudgeScores(
     // 3. Verify round is not completed/advanced (Phase 02D: Prevent score edits after advancement)
     if (submissionRoundId) {
       const roundCheck = await client.query(
-        `SELECT status FROM event_rounds WHERE id = $1 AND event_id = $2`,
+        'SELECT status FROM event_rounds WHERE id = $1 AND event_id = $2',
         [submissionRoundId, eventId]
       );
       if (roundCheck.rows.length > 0 && roundCheck.rows[0].status === 'completed') {
@@ -951,7 +951,7 @@ export async function getEventResults(
   return transactionRunner(async (client) => {
     // 1. Fetch Event
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND (organisation_id = $2 OR $3 = true)`,
+      'SELECT * FROM events WHERE id = $1 AND (organisation_id = $2 OR $3 = true)',
       [eventId, organisationId || '00000000-0000-0000-0000-000000000000', isPublic]
     );
 
@@ -976,7 +976,7 @@ export async function getEventResults(
 
     // 2. Fetch all criteria
     const criteriaRes = await client.query(
-      `SELECT * FROM event_scoring_criteria WHERE event_id = $1 ORDER BY order_index ASC`,
+      'SELECT * FROM event_scoring_criteria WHERE event_id = $1 ORDER BY order_index ASC',
       [eventId]
     );
     const criteria = criteriaRes.rows.map((c) => ({
@@ -1000,12 +1000,12 @@ export async function getEventResults(
 
     // 4. Fetch assignments and scores
     const assignRes = await client.query(
-      `SELECT * FROM event_judge_assignments WHERE event_id = $1`,
+      'SELECT * FROM event_judge_assignments WHERE event_id = $1',
       [eventId]
     );
 
     const scoresRes = await client.query(
-      `SELECT * FROM event_scores WHERE event_id = $1`,
+      'SELECT * FROM event_scores WHERE event_id = $1',
       [eventId]
     );
 
@@ -1093,7 +1093,7 @@ export async function publishEventResults(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Fetch Event
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
       [eventId, organisationId]
     );
 
@@ -1113,7 +1113,7 @@ export async function publishEventResults(
 
     // 2. Fetch criteria and submissions
     const criteriaRes = await client.query(
-      `SELECT id FROM event_scoring_criteria WHERE event_id = $1`,
+      'SELECT id FROM event_scoring_criteria WHERE event_id = $1',
       [eventId]
     );
     if (criteriaRes.rows.length === 0) {
@@ -1124,7 +1124,7 @@ export async function publishEventResults(
     }
 
     const subRes = await client.query(
-      `SELECT id FROM event_submissions WHERE event_id = $1`,
+      'SELECT id FROM event_submissions WHERE event_id = $1',
       [eventId]
     );
     if (subRes.rows.length === 0) {
@@ -1136,7 +1136,7 @@ export async function publishEventResults(
 
     // 3. Verify completeness: all assigned judges have submitted all criteria (ADR-009)
     const assignRes = await client.query(
-      `SELECT * FROM event_judge_assignments WHERE event_id = $1`,
+      'SELECT * FROM event_judge_assignments WHERE event_id = $1',
       [eventId]
     );
     if (assignRes.rows.length === 0) {
@@ -1147,7 +1147,7 @@ export async function publishEventResults(
     }
 
     const scoresRes = await client.query(
-      `SELECT * FROM event_scores WHERE event_id = $1`,
+      'SELECT * FROM event_scores WHERE event_id = $1',
       [eventId]
     );
 
@@ -1254,7 +1254,7 @@ export async function getRoundResults(
   return transactionRunner(async (client) => {
     // 1. Fetch Event and Round
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND (organisation_id = $2 OR $3 = true)`,
+      'SELECT * FROM events WHERE id = $1 AND (organisation_id = $2 OR $3 = true)',
       [eventId, organisationId || '00000000-0000-0000-0000-000000000000', isPublic]
     );
 
@@ -1268,7 +1268,7 @@ export async function getRoundResults(
     }
 
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2',
       [roundId, eventId]
     );
 
@@ -1321,13 +1321,13 @@ export async function getRoundResults(
 
     // 4. Fetch scores for this round
     const scoresRes = await client.query(
-      `SELECT * FROM event_scores WHERE round_id = $1`,
+      'SELECT * FROM event_scores WHERE round_id = $1',
       [roundId]
     );
 
     // 5. Fetch advancements for this round (to show qualification status)
     const advRes = await client.query(
-      `SELECT * FROM event_round_advancements WHERE round_id = $1`,
+      'SELECT * FROM event_round_advancements WHERE round_id = $1',
       [roundId]
     );
     const advMap = new Map();
@@ -1396,7 +1396,7 @@ export async function publishRoundResults(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -1457,7 +1457,7 @@ export async function unpublishRoundResults(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 

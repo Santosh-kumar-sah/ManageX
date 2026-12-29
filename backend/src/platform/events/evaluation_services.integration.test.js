@@ -110,13 +110,13 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
       crossTenantUserId = userMap[`${fixturePrefix}_cross@managex.local`];
 
       const orgARes = await client.query(
-        `INSERT INTO organisations (name, slug, status) VALUES ($1, $2, 'active') RETURNING id`,
+        'INSERT INTO organisations (name, slug, status) VALUES ($1, $2, \'active\') RETURNING id',
         [`${fixturePrefix} Org A`, `${fixturePrefix}-org-a`]
       );
       orgAId = orgARes.rows[0].id;
 
       const orgBRes = await client.query(
-        `INSERT INTO organisations (name, slug, status) VALUES ($1, $2, 'active') RETURNING id`,
+        'INSERT INTO organisations (name, slug, status) VALUES ($1, $2, \'active\') RETURNING id',
         [`${fixturePrefix} Org B`, `${fixturePrefix}-org-b`]
       );
       orgBId = orgBRes.rows[0].id;
@@ -133,22 +133,22 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
 
       // Memberships
       const memARes = await client.query(
-        `INSERT INTO organisation_memberships (organisation_id, user_id, status) VALUES ($1, $2, 'active') RETURNING id`,
+        'INSERT INTO organisation_memberships (organisation_id, user_id, status) VALUES ($1, $2, \'active\') RETURNING id',
         [orgAId, ownerUserId]
       );
       const ownerMemId = memARes.rows[0].id;
 
       const memBRes = await client.query(
-        `INSERT INTO organisation_memberships (organisation_id, user_id, status) VALUES ($1, $2, 'active') RETURNING id`,
+        'INSERT INTO organisation_memberships (organisation_id, user_id, status) VALUES ($1, $2, \'active\') RETURNING id',
         [orgBId, crossTenantUserId]
       );
       const crossMemId = memBRes.rows[0].id;
 
-      const ownerRoleRes = await client.query(`SELECT id FROM roles WHERE slug = 'organisation_owner'`);
+      const ownerRoleRes = await client.query('SELECT id FROM roles WHERE slug = \'organisation_owner\'');
       const ownerRoleId = ownerRoleRes.rows[0].id;
 
       await client.query(
-        `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3), ($4, $5, $6)`,
+        'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3), ($4, $5, $6)',
         [orgAId, ownerMemId, ownerRoleId, orgBId, crossMemId, ownerRoleId]
       );
 
@@ -228,7 +228,7 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
       team1Id = t1Res.rows[0].id;
 
       await client.query(
-        `INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id) VALUES ($1, $2, $3, $4)`,
+        'INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id) VALUES ($1, $2, $3, $4)',
         [orgAId, eventAId, team1Id, student1UserId]
       );
 
@@ -243,7 +243,7 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
       team2Id = t2Res.rows[0].id;
 
       await client.query(
-        `INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id) VALUES ($1, $2, $3, $4)`,
+        'INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id) VALUES ($1, $2, $3, $4)',
         [orgAId, eventAId, team2Id, student2UserId]
       );
 
@@ -448,7 +448,7 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
       // Verify event_judge_assignments has synchronized record
       await withTenantTransaction({ organisationId: orgAId, userId: ownerUserId }, async (client) => {
         const syncRes = await client.query(
-          `SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2`,
+          'SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2',
           [eventAId, judge1UserId]
         );
         assert.strictEqual(syncRes.rows.length, 1);
@@ -493,14 +493,14 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
       await withTenantTransaction({ organisationId: orgAId, userId: ownerUserId }, async (client) => {
         // Judge 1 assignment removed
         const j1Res = await client.query(
-          `SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2`,
+          'SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2',
           [eventAId, judge1UserId]
         );
         assert.strictEqual(j1Res.rows.length, 0);
 
         // Manual judge assignment untouched
         const manualRes = await client.query(
-          `SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2`,
+          'SELECT * FROM event_judge_assignments WHERE event_id = $1 AND judge_user_id = $2',
           [eventAId, judgeManualUserId]
         );
         assert.strictEqual(manualRes.rows.length, 1);
@@ -1352,7 +1352,7 @@ describe('Phase 2B — Evaluation Services, Judge Sync & Scheduling Suite', () =
       const expiredToken = getTestMailbox().at(-1).text.match(/evaluation\/([a-f0-9]+)$/)[1];
       await withTenantTransaction({ organisationId: orgAId, userId: ownerUserId }, async (client) => {
         await client.query(
-          `UPDATE evaluation_judge_invitations SET expires_at = NOW() - INTERVAL '1 minute' WHERE id = $1`,
+          'UPDATE evaluation_judge_invitations SET expires_at = NOW() - INTERVAL \'1 minute\' WHERE id = $1',
           [expiredInvitation.id]
         );
       });

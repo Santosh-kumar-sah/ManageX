@@ -111,7 +111,7 @@ describe('Phase 6B — Event Registration, Windows & External Participants Suite
         [orgAId, memberUserId]
       );
       const memRole = await client.query(
-        `SELECT id FROM roles WHERE slug = 'organisation_member' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'organisation_member\' AND organisation_id IS NULL'
       );
       await client.query(
         `INSERT INTO membership_roles (organisation_id, membership_id, role_id)

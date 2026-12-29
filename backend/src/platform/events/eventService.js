@@ -898,7 +898,7 @@ export async function registerForEventInTransaction(
 ) {
     // 1. Lock the event row for concurrency-safe capacity check
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
       [eventId, organisationId]
     );
 
@@ -933,7 +933,10 @@ export async function registerForEventInTransaction(
     }
 
     // 3. Time window check
-    const now = new Date();
+    // Event timestamps are written by PostgreSQL. Use the same clock for the
+    // registration window so an immediate request after publishing cannot
+    // appear to arrive before the event was created.
+    const { rows: [{ current_time: now }] } = await client.query('SELECT clock_timestamp() AS current_time');
     const { effectiveOpensAt, effectiveClosesAt } = getEffectiveRegistrationWindow(event);
 
     if (now < effectiveOpensAt) {
@@ -951,7 +954,7 @@ export async function registerForEventInTransaction(
     }
     // 4. Check existing registration record for this user
     const existingRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 FOR UPDATE`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 FOR UPDATE',
       [eventId, userId]
     );
 
@@ -968,7 +971,7 @@ export async function registerForEventInTransaction(
       // 4b. Capacity check before reactivating
       if (event.capacity) {
         const countRes = await client.query(
-          `SELECT COUNT(*)::int AS count FROM event_registrations WHERE event_id = $1 AND status = 'registered'`,
+          'SELECT COUNT(*)::int AS count FROM event_registrations WHERE event_id = $1 AND status = \'registered\'',
           [eventId]
         );
         const currentActive = countRes.rows[0].count;
@@ -1022,7 +1025,7 @@ export async function registerForEventInTransaction(
     // 5. Check capacity for new registration
     if (event.capacity) {
       const countRes = await client.query(
-        `SELECT COUNT(*)::int AS count FROM event_registrations WHERE event_id = $1 AND status = 'registered'`,
+        'SELECT COUNT(*)::int AS count FROM event_registrations WHERE event_id = $1 AND status = \'registered\'',
         [eventId]
       );
       const currentActive = countRes.rows[0].count;
@@ -1089,7 +1092,7 @@ export async function withdrawRegistration(
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // 1. Fetch event to verify registration window
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
       [eventId, organisationId]
     );
 
@@ -1112,7 +1115,7 @@ export async function withdrawRegistration(
 
     // 2. Fetch and lock registration
     const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 FOR UPDATE`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 FOR UPDATE',
       [eventId, userId]
     );
 
@@ -1204,7 +1207,7 @@ export async function listEventParticipants(
   return withTenantTransaction({ organisationId }, async (client) => {
     // Verify event belongs to tenant
     const eventRes = await client.query(
-      `SELECT id, title, capacity FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id, title, capacity FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -1243,7 +1246,7 @@ export async function listEventParticipants(
 
     // 2. Active registered count
     const activeRes = await client.query(
-      `SELECT COUNT(*)::int AS active_count FROM event_registrations WHERE event_id = $1 AND status = 'registered'`,
+      'SELECT COUNT(*)::int AS active_count FROM event_registrations WHERE event_id = $1 AND status = \'registered\'',
       [eventId]
     );
     const activeCount = activeRes.rows[0].active_count;

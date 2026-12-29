@@ -65,11 +65,11 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_DB: managex
-          POSTGRES_USER: managex_app
-          POSTGRES_PASSWORD: placeholder_password
-        ports: ["5432:5432"]
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_dev_password
+        ports: ["5433:5432"]
         options: >-
-          --health-cmd "pg_isready -U managex_app -d managex"
+          --health-cmd "pg_isready -U postgres -d managex"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 5
@@ -89,19 +89,55 @@ jobs:
       - name: Install backend dependencies
         run: npm --prefix backend install
 
-      - name: Run database migrations
+      - name: Create isolated test database
         env:
-          DATABASE_URL: postgresql://managex_app:placeholder_password@localhost:5432/managex
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres_dev_password@localhost:5433/managex
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const client = new pg.Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+          await client.connect();
+          try {
+            await client.query("CREATE DATABASE managex_test TEMPLATE template0 ENCODING 'UTF8'");
+          } finally {
+            await client.end();
+          }
+          NODE
+
+      - name: Run database migrations as administrator
+        env:
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres_dev_password@localhost:5433/managex_test
         run: npm run migrate
 
-      - name: Seed demo users
+      - name: Verify restricted runtime role
         env:
-          DATABASE_URL: postgresql://managex_app:placeholder_password@localhost:5432/managex
-        run: npm run seed
+          DATABASE_URL: postgresql://managex_app:managex_app_password@localhost:5433/managex_test
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+          await client.connect();
+          try {
+            const { rows: [role] } = await client.query(`
+              SELECT current_database() AS database_name, current_user AS role_name,
+                rolsuper, rolbypassrls, rolcreaterole,
+                has_table_privilege(current_user, 'schema_migrations', 'INSERT') AS can_write_migrations
+              FROM pg_roles WHERE rolname = current_user
+            `);
+            if (!role || role.database_name !== 'managex_test' || role.role_name !== 'managex_app' ||
+                role.rolsuper || role.rolbypassrls || role.rolcreaterole || role.can_write_migrations) {
+              throw new Error('CI database runtime role is not restricted as required');
+            }
+          } finally {
+            await client.end();
+          }
+          NODE
 
       - name: Run backend tests
         env:
-          DATABASE_URL: postgresql://managex_app:placeholder_password@localhost:5432/managex
+          DATABASE_URL: postgresql://managex_app:managex_app_password@localhost:5433/managex_test
+          MIGRATION_DATABASE_URL: postgresql://postgres:postgres_dev_password@localhost:5433/managex_test
+          TEST_DATABASE_URL: postgresql://postgres:postgres_dev_password@localhost:5433/managex_test
           NODE_ENV: test
           SESSION_SECRET: test_session_secret
           CSRF_SECRET: test_csrf_secret

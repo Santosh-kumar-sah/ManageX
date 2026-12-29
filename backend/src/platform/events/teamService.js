@@ -79,7 +79,7 @@ export async function createEventTeam(
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // 1. Verify Event exists and is of type 'hackathon'
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -104,7 +104,7 @@ export async function createEventTeam(
 
     // 2. Caller must be an active registered participant for this event (EVT-006)
     const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = \'registered\'',
       [eventId, userId]
     );
 
@@ -117,7 +117,7 @@ export async function createEventTeam(
 
     // 3. User cannot already belong to an active team in this event (EVT-006)
     const existingMemberRes = await client.query(
-      `SELECT * FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+      'SELECT * FROM event_team_members WHERE event_id = $1 AND user_id = $2',
       [eventId, userId]
     );
 
@@ -130,7 +130,7 @@ export async function createEventTeam(
 
     // 4. Team name uniqueness in event
     const nameCheck = await client.query(
-      `SELECT id FROM event_teams WHERE event_id = $1 AND LOWER(name) = LOWER($2)`,
+      'SELECT id FROM event_teams WHERE event_id = $1 AND LOWER(name) = LOWER($2)',
       [eventId, trimmedName]
     );
 
@@ -332,7 +332,7 @@ export async function getEventTeamById(organisationId, eventId, teamId) {
 export async function getMyEventTeam(organisationId, eventId, userId) {
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     const memberRes = await client.query(
-      `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2 AND organisation_id = $3`,
+      'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2 AND organisation_id = $3',
       [eventId, userId, organisationId]
     );
 
@@ -418,7 +418,7 @@ export async function inviteTeamMember(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Lock team row and check caller is owner or has event participant management permission
     const teamRes = await client.query(
-      `SELECT * FROM event_teams WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_teams WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [teamId, eventId, organisationId]
     );
 
@@ -430,7 +430,7 @@ export async function inviteTeamMember(
 
     // Check caller is owner
     const callerMemberRes = await client.query(
-      `SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2`,
+      'SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2',
       [teamId, actorUserId]
     );
 
@@ -444,7 +444,7 @@ export async function inviteTeamMember(
 
     // 2. Fetch event to verify team size limits
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1`,
+      'SELECT * FROM events WHERE id = $1',
       [eventId]
     );
     const event = eventRes.rows[0];
@@ -452,7 +452,7 @@ export async function inviteTeamMember(
 
     // Check current team size
     const countRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1',
       [teamId]
     );
     const currentMemberCount = countRes.rows[0].count;
@@ -473,7 +473,7 @@ export async function inviteTeamMember(
 
     // 4. An existing account cannot be invited to a team it already joined.
     const memberCheck = await client.query(
-      `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+      'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2',
       [eventId, targetUserId]
     );
 
@@ -622,7 +622,7 @@ export async function acceptTeamInvitation(
 
     if (new Date() > new Date(invitation.expires_at)) {
       await client.query(
-        `UPDATE event_team_invitations SET status = 'expired' WHERE id = $1`,
+        'UPDATE event_team_invitations SET status = \'expired\' WHERE id = $1',
         [invitation.id]
       );
       throw new ConflictError('This invitation has expired.', 'INVITATION_EXPIRED');
@@ -639,7 +639,7 @@ export async function acceptTeamInvitation(
     // 3. Register at acceptance when necessary. Registration and team joining share
     // one transaction, so capacity, deadline and team checks cannot leave a half-join.
     const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = \'registered\'',
       [eventId, userId]
     );
 
@@ -652,7 +652,7 @@ export async function acceptTeamInvitation(
 
     // 4. User cannot already belong to another team
     const memberCheck = await client.query(
-      `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+      'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2',
       [eventId, userId]
     );
 
@@ -678,7 +678,7 @@ export async function acceptTeamInvitation(
     await client.query('SELECT id FROM event_teams WHERE id = $1 FOR UPDATE', [invitation.team_id]);
 
     const countRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1',
       [invitation.team_id]
     );
 
@@ -746,7 +746,7 @@ export async function listTeamInvitations(organisationId, eventId, teamId, actor
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify team exists
     const teamRes = await client.query(
-      `SELECT * FROM event_teams WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT * FROM event_teams WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
       [teamId, eventId, organisationId]
     );
 
@@ -756,7 +756,7 @@ export async function listTeamInvitations(organisationId, eventId, teamId, actor
 
     // 2. Check caller is owner
     const callerMemberRes = await client.query(
-      `SELECT is_owner FROM event_team_members WHERE team_id = $1 AND user_id = $2`,
+      'SELECT is_owner FROM event_team_members WHERE team_id = $1 AND user_id = $2',
       [teamId, actorUserId]
     );
 
@@ -823,7 +823,7 @@ export async function revokeTeamInvitation(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Check caller is team owner
     const callerMemberRes = await client.query(
-      `SELECT is_owner FROM event_team_members WHERE team_id = $1 AND user_id = $2`,
+      'SELECT is_owner FROM event_team_members WHERE team_id = $1 AND user_id = $2',
       [teamId, actorUserId]
     );
 
@@ -858,7 +858,7 @@ export async function revokeTeamInvitation(
     }
 
     await client.query(
-      `UPDATE event_team_invitations SET status = 'revoked', revoked_at = NOW() WHERE id = $1`,
+      'UPDATE event_team_invitations SET status = \'revoked\', revoked_at = NOW() WHERE id = $1',
       [invitationId]
     );
 
@@ -896,7 +896,7 @@ export async function rejectTeamInvitation(
   const tokenHash = invitationId ? null : crypto.createHash('sha256').update(token.trim()).digest('hex');
 
   return withTenantTransaction({ organisationId, userId }, async (client) => {
-    const userRes = await client.query(`SELECT email FROM users WHERE id = $1`, [userId]);
+    const userRes = await client.query('SELECT email FROM users WHERE id = $1', [userId]);
     if (userRes.rows.length === 0) {
       throw new NotFoundError('User not found.');
     }
@@ -927,7 +927,7 @@ export async function rejectTeamInvitation(
 
     if (new Date() > new Date(invitation.expires_at)) {
       await client.query(
-        `UPDATE event_team_invitations SET status = 'expired' WHERE id = $1`,
+        'UPDATE event_team_invitations SET status = \'expired\' WHERE id = $1',
         [invitation.id]
       );
       throw new ConflictError('This invitation has expired.', 'INVITATION_EXPIRED');
@@ -941,7 +941,7 @@ export async function rejectTeamInvitation(
     }
 
     await client.query(
-      `UPDATE event_team_invitations SET status = 'rejected' WHERE id = $1`,
+      'UPDATE event_team_invitations SET status = \'rejected\' WHERE id = $1',
       [invitation.id]
     );
 
@@ -966,7 +966,7 @@ export async function rejectTeamInvitation(
  */
 export async function getMyTeamInvitations(organisationId, eventId, userId) {
   return withTenantTransaction({ organisationId, userId }, async (client) => {
-    const userRes = await client.query(`SELECT email FROM users WHERE id = $1`, [userId]);
+    const userRes = await client.query('SELECT email FROM users WHERE id = $1', [userId]);
     if (userRes.rows.length === 0) {
       return [];
     }
@@ -1045,7 +1045,7 @@ export async function joinEventTeam(
 
     // 2. Caller must be an active registered participant for this event (EVT-006)
     const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = \'registered\'',
       [eventId, userId]
     );
 
@@ -1058,7 +1058,7 @@ export async function joinEventTeam(
 
     // 3. User cannot already belong to an active team in this event (EVT-006)
     const existingMemberRes = await client.query(
-      `SELECT * FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+      'SELECT * FROM event_team_members WHERE event_id = $1 AND user_id = $2',
       [eventId, userId]
     );
 
@@ -1071,7 +1071,7 @@ export async function joinEventTeam(
 
     // 4. Lock team row and check team exists in event/org
     const teamRes = await client.query(
-      `SELECT * FROM event_teams WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_teams WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [teamId, eventId, organisationId]
     );
 
@@ -1079,12 +1079,10 @@ export async function joinEventTeam(
       throw new NotFoundError('Team not found.', 'TEAM_NOT_FOUND');
     }
 
-    const team = teamRes.rows[0];
-
     // 5. Team size limit check
     const teamSizeMax = event.team_size_max || 10;
     const countRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_team_members WHERE team_id = $1',
       [teamId]
     );
 
@@ -1148,10 +1146,10 @@ export async function leaveEventTeam(
 ) {
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // Row-lock the team to serialize concurrent member leave/remove mutations
-    await client.query(`SELECT id FROM event_teams WHERE id = $1 FOR UPDATE`, [teamId]);
+    await client.query('SELECT id FROM event_teams WHERE id = $1 FOR UPDATE', [teamId]);
 
     const memberRes = await client.query(
-      `SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2 AND organisation_id = $3`,
+      'SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2 AND organisation_id = $3',
       [teamId, userId, organisationId]
     );
 
@@ -1164,30 +1162,30 @@ export async function leaveEventTeam(
     // If caller is owner
     if (membership.is_owner) {
       const allMembersRes = await client.query(
-        `SELECT * FROM event_team_members WHERE team_id = $1 ORDER BY joined_at ASC FOR UPDATE`,
+        'SELECT * FROM event_team_members WHERE team_id = $1 ORDER BY joined_at ASC FOR UPDATE',
         [teamId]
       );
 
       // If sole member, delete team
       if (allMembersRes.rows.length <= 1) {
-        await client.query(`DELETE FROM event_teams WHERE id = $1`, [teamId]);
+        await client.query('DELETE FROM event_teams WHERE id = $1', [teamId]);
       } else {
         // Promote next oldest member to owner
         const nextOwner = allMembersRes.rows.find((m) => m.user_id !== userId);
         if (nextOwner) {
           await client.query(
-            `UPDATE event_team_members SET is_owner = true WHERE id = $1`,
+            'UPDATE event_team_members SET is_owner = true WHERE id = $1',
             [nextOwner.id]
           );
           await client.query(
-            `UPDATE event_teams SET created_by_id = $1 WHERE id = $2`,
+            'UPDATE event_teams SET created_by_id = $1 WHERE id = $2',
             [nextOwner.user_id, teamId]
           );
         }
-        await client.query(`DELETE FROM event_team_members WHERE id = $1`, [membership.id]);
+        await client.query('DELETE FROM event_team_members WHERE id = $1', [membership.id]);
       }
     } else {
-      await client.query(`DELETE FROM event_team_members WHERE id = $1`, [membership.id]);
+      await client.query('DELETE FROM event_team_members WHERE id = $1', [membership.id]);
     }
 
     await recordAuditEvent({
@@ -1219,11 +1217,11 @@ export async function removeTeamMember(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // Row-lock the team to serialize concurrent mutations
-    await client.query(`SELECT id FROM event_teams WHERE id = $1 FOR UPDATE`, [teamId]);
+    await client.query('SELECT id FROM event_teams WHERE id = $1 FOR UPDATE', [teamId]);
 
     // Check target is member
     const targetMemberRes = await client.query(
-      `SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2`,
+      'SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2',
       [teamId, targetUserId]
     );
 
@@ -1235,7 +1233,7 @@ export async function removeTeamMember(
 
     // Check caller is owner
     const callerMemberRes = await client.query(
-      `SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2`,
+      'SELECT * FROM event_team_members WHERE team_id = $1 AND user_id = $2',
       [teamId, actorUserId]
     );
 
@@ -1248,7 +1246,7 @@ export async function removeTeamMember(
       throw new ConflictError('Cannot remove the team owner. Transfer ownership or leave the team.', 'CANNOT_REMOVE_OWNER');
     }
 
-    await client.query(`DELETE FROM event_team_members WHERE id = $1`, [targetMembership.id]);
+    await client.query('DELETE FROM event_team_members WHERE id = $1', [targetMembership.id]);
 
     await recordAuditEvent({
       organisationId,

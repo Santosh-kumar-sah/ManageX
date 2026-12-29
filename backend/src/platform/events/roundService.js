@@ -11,7 +11,6 @@ import {
   ValidationError,
   NotFoundError,
   ConflictError,
-  AuthorizationError,
 } from '../common/errors.js';
 import { recordAuditEvent } from '../audit/auditService.js';
 
@@ -45,6 +44,7 @@ export function formatRoundRow(row) {
     submissionCount: row.submission_count != null ? Number(row.submission_count) : undefined,
     criteriaCount: row.criteria_count != null ? Number(row.criteria_count) : undefined,
     advancementCount: row.advancement_count != null ? Number(row.advancement_count) : undefined,
+    mcqQuestionCount: row.mcq_question_count != null ? Number(row.mcq_question_count) : undefined,
   };
 }
 
@@ -55,7 +55,7 @@ export async function listEventRounds(organisationId, eventId) {
   return withTenantTransaction({ organisationId }, async (client) => {
     // 1. Verify Event exists
     const eventRes = await client.query(
-      `SELECT id FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -69,7 +69,8 @@ export async function listEventRounds(organisationId, eventId) {
         r.*,
         COUNT(DISTINCT s.id)::int AS submission_count,
         COUNT(DISTINCT c.id)::int AS criteria_count,
-        COUNT(DISTINCT a.id)::int AS advancement_count
+        COUNT(DISTINCT a.id)::int AS advancement_count,
+        (SELECT COUNT(*)::int FROM event_mcq_questions q WHERE q.round_id = r.id) AS mcq_question_count
       FROM event_rounds r
       LEFT JOIN event_submissions s ON s.round_id = r.id
       LEFT JOIN event_scoring_criteria c ON c.round_id = r.id
@@ -176,7 +177,7 @@ export async function createEventRound(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify Event exists and is not cancelled or archived
     const eventRes = await client.query(
-      `SELECT id, status, event_type, start_at, end_at FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id, status, event_type, start_at, end_at FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -199,7 +200,7 @@ export async function createEventRound(
     let effectiveRoundNumber = roundNumber;
     if (effectiveRoundNumber == null) {
       const maxRes = await client.query(
-        `SELECT COALESCE(MAX(round_number), 0) + 1 AS next_num FROM event_rounds WHERE event_id = $1`,
+        'SELECT COALESCE(MAX(round_number), 0) + 1 AS next_num FROM event_rounds WHERE event_id = $1',
         [eventId]
       );
       effectiveRoundNumber = maxRes.rows[0].next_num;
@@ -211,7 +212,7 @@ export async function createEventRound(
 
       // Check uniqueness
       const existingRes = await client.query(
-        `SELECT id FROM event_rounds WHERE event_id = $1 AND round_number = $2`,
+        'SELECT id FROM event_rounds WHERE event_id = $1 AND round_number = $2',
         [eventId, effectiveRoundNumber]
       );
       if (existingRes.rows.length > 0) {
@@ -306,7 +307,7 @@ export async function updateEventRound(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Fetch current round
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -420,7 +421,7 @@ export async function updateEventRound(
         throw new ValidationError('roundNumber must be a positive integer.');
       }
       const numCheck = await client.query(
-        `SELECT id FROM event_rounds WHERE event_id = $1 AND round_number = $2 AND id != $3`,
+        'SELECT id FROM event_rounds WHERE event_id = $1 AND round_number = $2 AND id != $3',
         [eventId, newNum, roundId]
       );
       if (numCheck.rows.length > 0) {
@@ -516,7 +517,7 @@ export async function deleteEventRound(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify round exists
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -528,7 +529,7 @@ export async function deleteEventRound(
 
     // 2. Safety check: Check for dependent submissions
     const subRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_submissions WHERE round_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_submissions WHERE round_id = $1',
       [roundId]
     );
     if (subRes.rows[0].count > 0) {
@@ -540,7 +541,7 @@ export async function deleteEventRound(
 
     // 3. Safety check: Check for scores
     const scoreRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_scores WHERE round_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_scores WHERE round_id = $1',
       [roundId]
     );
     if (scoreRes.rows[0].count > 0) {
@@ -552,7 +553,7 @@ export async function deleteEventRound(
 
     // 4. Safety check: Check for advancement records
     const advRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_round_advancements WHERE round_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_round_advancements WHERE round_id = $1',
       [roundId]
     );
     if (advRes.rows[0].count > 0) {
@@ -563,7 +564,7 @@ export async function deleteEventRound(
     }
 
     const attemptRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_mcq_attempts WHERE round_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_mcq_attempts WHERE round_id = $1',
       [roundId]
     );
     if (attemptRes.rows[0].count > 0) {
@@ -572,7 +573,7 @@ export async function deleteEventRound(
 
     // 5. Safety check: Check for scoring criteria (Phase 02D)
     const critRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_scoring_criteria WHERE round_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_scoring_criteria WHERE round_id = $1',
       [roundId]
     );
     if (critRes.rows[0].count > 0) {
@@ -584,7 +585,7 @@ export async function deleteEventRound(
 
     // 6. Safety check: Check for judge assignments (Phase 02D)
     const assignRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM event_judge_assignments WHERE round_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM event_judge_assignments WHERE round_id = $1',
       [roundId]
     );
     if (assignRes.rows[0].count > 0) {
@@ -595,7 +596,7 @@ export async function deleteEventRound(
     }
 
     // 7. Delete round
-    await client.query(`DELETE FROM event_rounds WHERE id = $1`, [roundId]);
+    await client.query('DELETE FROM event_rounds WHERE id = $1', [roundId]);
 
     await recordAuditEvent({
       organisationId,
@@ -623,8 +624,8 @@ export async function listPublicEventRounds(eventId) {
     const isUuid = UUID_REGEX.test(eventId);
 
     const eventCheckSql = isUuid
-      ? `SELECT id FROM events WHERE id = $1 AND status = 'published' AND visibility = 'public'`
-      : `SELECT id FROM events WHERE slug = $1 AND status = 'published' AND visibility = 'public'`;
+      ? 'SELECT id FROM events WHERE id = $1 AND status = \'published\' AND visibility = \'public\''
+      : 'SELECT id FROM events WHERE slug = $1 AND status = \'published\' AND visibility = \'public\'';
 
     const eventRes = await client.query(eventCheckSql, [eventId]);
     if (eventRes.rows.length === 0) {

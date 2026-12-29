@@ -15,7 +15,6 @@ import {
   ValidationError,
   NotFoundError,
   ConflictError,
-  AuthorizationError,
 } from '../common/errors.js';
 import { recordAuditEvent } from '../audit/auditService.js';
 
@@ -49,7 +48,7 @@ export async function listRoundAdvancements(organisationId, eventId, roundId, cu
   return withTenantTransaction({ organisationId, userId: currentUserId }, async (client) => {
     // 1. Verify round exists
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
 
@@ -92,7 +91,7 @@ export async function advanceRound(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify Event and Round exist
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -101,7 +100,7 @@ export async function advanceRound(
     }
 
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -137,7 +136,7 @@ export async function advanceRound(
 
     // 3. Fetch all scores for this round to compute total scores
     const scoresRes = await client.query(
-      `SELECT submission_id, score FROM event_scores WHERE round_id = $1 AND organisation_id = $2`,
+      'SELECT submission_id, score FROM event_scores WHERE round_id = $1 AND organisation_id = $2',
       [roundId, organisationId]
     );
 
@@ -204,17 +203,17 @@ export async function advanceRound(
     // 6. Check judging completeness for score-based advancement rules (Phase 02D)
     if (effectiveRule === 'top_n' || effectiveRule === 'score_threshold') {
       const criteriaRes = await client.query(
-        `SELECT id FROM event_scoring_criteria WHERE event_id = $1 AND (round_id = $2 OR round_id IS NULL)`,
+        'SELECT id FROM event_scoring_criteria WHERE event_id = $1 AND (round_id = $2 OR round_id IS NULL)',
         [eventId, roundId]
       );
       const assignRes = await client.query(
-        `SELECT * FROM event_judge_assignments WHERE event_id = $1 AND (round_id = $2 OR round_id IS NULL)`,
+        'SELECT * FROM event_judge_assignments WHERE event_id = $1 AND (round_id = $2 OR round_id IS NULL)',
         [eventId, roundId]
       );
 
       if (criteriaRes.rows.length > 0 && assignRes.rows.length > 0) {
         const roundScoresRes = await client.query(
-          `SELECT submission_id, criterion_id, judge_user_id FROM event_scores WHERE round_id = $1`,
+          'SELECT submission_id, criterion_id, judge_user_id FROM event_scores WHERE round_id = $1',
           [roundId]
         );
 
@@ -427,7 +426,7 @@ export async function advanceRound(
 
     // 6. Automatically unlock next round if exists and currently pending
     const nextRoundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE event_id = $1 AND round_number = $2 AND organisation_id = $3`,
+      'SELECT * FROM event_rounds WHERE event_id = $1 AND round_number = $2 AND organisation_id = $3',
       [eventId, round.round_number + 1, organisationId]
     );
 
@@ -436,7 +435,7 @@ export async function advanceRound(
       const nr = nextRoundRes.rows[0];
       if (nr.status === 'pending') {
         const updateNextRes = await client.query(
-          `UPDATE event_rounds SET status = 'open', updated_at = NOW() WHERE id = $1 RETURNING *`,
+          'UPDATE event_rounds SET status = \'open\', updated_at = NOW() WHERE id = $1 RETURNING *',
           [nr.id]
         );
         nextRound = updateNextRes.rows[0];

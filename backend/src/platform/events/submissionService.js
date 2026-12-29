@@ -82,7 +82,7 @@ export async function createOrUpdateSubmission(
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // 1. Fetch Event and check submission window and status
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -118,7 +118,7 @@ export async function createOrUpdateSubmission(
 
     // 2. Submitter must be a registered participant
     const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = \'registered\'',
       [eventId, userId]
     );
 
@@ -133,7 +133,7 @@ export async function createOrUpdateSubmission(
     let teamId = null;
     if (event.event_type === 'hackathon') {
       const memberRes = await client.query(
-        `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+        'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2',
         [eventId, userId]
       );
 
@@ -149,7 +149,7 @@ export async function createOrUpdateSubmission(
 
     // Determine default Round 1 if available
     const round1Res = await client.query(
-      `SELECT id, format FROM event_rounds WHERE event_id = $1 AND round_number = 1`,
+      'SELECT id, format FROM event_rounds WHERE event_id = $1 AND round_number = 1',
       [eventId]
     );
     if (['mcq', 'idea'].includes(round1Res.rows[0]?.format)) {
@@ -161,12 +161,12 @@ export async function createOrUpdateSubmission(
     let existingRes;
     if (teamId) {
       existingRes = await client.query(
-        `SELECT * FROM event_submissions WHERE event_id = $1 AND (round_id = $2 OR $2 IS NULL) AND team_id = $3 FOR UPDATE`,
+        'SELECT * FROM event_submissions WHERE event_id = $1 AND (round_id = $2 OR $2 IS NULL) AND team_id = $3 FOR UPDATE',
         [eventId, round1Id, teamId]
       );
     } else {
       existingRes = await client.query(
-        `SELECT * FROM event_submissions WHERE event_id = $1 AND (round_id = $2 OR $2 IS NULL) AND submitter_user_id = $3 AND team_id IS NULL FOR UPDATE`,
+        'SELECT * FROM event_submissions WHERE event_id = $1 AND (round_id = $2 OR $2 IS NULL) AND submitter_user_id = $3 AND team_id IS NULL FOR UPDATE',
         [eventId, round1Id, userId]
       );
     }
@@ -266,7 +266,7 @@ export async function getMySubmission(organisationId, eventId, userId) {
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // Check team membership first
     const memberRes = await client.query(
-      `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+      'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2',
       [eventId, userId]
     );
 
@@ -308,7 +308,7 @@ export async function getMySubmission(organisationId, eventId, userId) {
     // Check own qualification status in round if applicable (Phase 02D)
     if (res.rows[0].round_id) {
       const advRes = await client.query(
-        `SELECT status FROM event_round_advancements WHERE round_id = $1 AND (team_id = $2 OR (participant_user_id = $3 AND team_id IS NULL))`,
+        'SELECT status FROM event_round_advancements WHERE round_id = $1 AND (team_id = $2 OR (participant_user_id = $3 AND team_id IS NULL))',
         [res.rows[0].round_id, res.rows[0].team_id || null, res.rows[0].submitter_user_id]
       );
       sub.qualificationStatus = advRes.rows.length > 0 ? advRes.rows[0].status : null;
@@ -350,7 +350,7 @@ export async function createOrUpdateRoundSubmission(
   return withTenantTransaction({ organisationId, userId }, async (client) => {
     // 1. Fetch Event
     const eventRes = await client.query(
-      `SELECT * FROM events WHERE id = $1 AND organisation_id = $2`,
+      'SELECT * FROM events WHERE id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
 
@@ -371,7 +371,7 @@ export async function createOrUpdateRoundSubmission(
 
     // 2. Fetch Round and check round lifecycle
     const roundRes = await client.query(
-      `SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -427,7 +427,7 @@ export async function createOrUpdateRoundSubmission(
 
     // 3. Submitter must be a registered participant
     const regRes = await client.query(
-      `SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = 'registered'`,
+      'SELECT * FROM event_registrations WHERE event_id = $1 AND user_id = $2 AND status = \'registered\'',
       [eventId, userId]
     );
 
@@ -442,7 +442,7 @@ export async function createOrUpdateRoundSubmission(
     let teamId = null;
     if (event.event_type === 'hackathon') {
       const memberRes = await client.query(
-        `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+        'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2',
         [eventId, userId]
       );
 
@@ -464,7 +464,7 @@ export async function createOrUpdateRoundSubmission(
     // Round N (N > 1): Must have qualified in previous round (round_number - 1).
     if (round.round_number > 1) {
       const prevRoundRes = await client.query(
-        `SELECT id, round_number FROM event_rounds WHERE event_id = $1 AND round_number = $2`,
+        'SELECT id, round_number FROM event_rounds WHERE event_id = $1 AND round_number = $2',
         [eventId, round.round_number - 1]
       );
 
@@ -473,12 +473,12 @@ export async function createOrUpdateRoundSubmission(
         let qualCheck;
         if (eligibilityTeamId) {
           qualCheck = await client.query(
-            `SELECT id, status FROM event_round_advancements WHERE round_id = $1 AND team_id = $2`,
+            'SELECT id, status FROM event_round_advancements WHERE round_id = $1 AND team_id = $2',
             [prevRound.id, eligibilityTeamId]
           );
         } else {
           qualCheck = await client.query(
-            `SELECT id, status FROM event_round_advancements WHERE round_id = $1 AND participant_user_id = $2`,
+            'SELECT id, status FROM event_round_advancements WHERE round_id = $1 AND participant_user_id = $2',
             [prevRound.id, userId]
           );
         }
@@ -496,12 +496,12 @@ export async function createOrUpdateRoundSubmission(
     let existingRes;
     if (teamId) {
       existingRes = await client.query(
-        `SELECT * FROM event_submissions WHERE round_id = $1 AND team_id = $2 FOR UPDATE`,
+        'SELECT * FROM event_submissions WHERE round_id = $1 AND team_id = $2 FOR UPDATE',
         [roundId, teamId]
       );
     } else {
       existingRes = await client.query(
-        `SELECT * FROM event_submissions WHERE round_id = $1 AND submitter_user_id = $2 AND team_id IS NULL FOR UPDATE`,
+        'SELECT * FROM event_submissions WHERE round_id = $1 AND submitter_user_id = $2 AND team_id IS NULL FOR UPDATE',
         [roundId, userId]
       );
     }
@@ -609,12 +609,12 @@ export async function getMyRoundSubmission(organisationId, eventId, roundId, use
     if (!eventRes.rows.length) throw new NotFoundError('Event not found.', 'EVENT_NOT_FOUND');
     await assertPrivateEventAccess(client, organisationId, eventId, eventRes.rows[0].visibility, userId);
     const roundRes = await client.query(
-      `SELECT format, participation_mode FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT format, participation_mode FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
     if (!roundRes.rows.length) throw new NotFoundError('Round not found.', 'ROUND_NOT_FOUND');
     const memberRes = await client.query(
-      `SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2`,
+      'SELECT team_id FROM event_team_members WHERE event_id = $1 AND user_id = $2',
       [eventId, userId]
     );
 
@@ -653,7 +653,7 @@ export async function getMyRoundSubmission(organisationId, eventId, roundId, use
     // Check own qualification status in round if applicable (Phase 02D)
     if (res.rows[0].round_id) {
       const advRes = await client.query(
-        `SELECT status FROM event_round_advancements WHERE round_id = $1 AND (team_id = $2 OR (participant_user_id = $3 AND team_id IS NULL))`,
+        'SELECT status FROM event_round_advancements WHERE round_id = $1 AND (team_id = $2 OR (participant_user_id = $3 AND team_id IS NULL))',
         [res.rows[0].round_id, res.rows[0].team_id || null, res.rows[0].submitter_user_id]
       );
       sub.qualificationStatus = advRes.rows.length > 0 ? advRes.rows[0].status : null;
@@ -678,7 +678,7 @@ export async function listRoundSubmissions(
 
   return withTenantTransaction({ organisationId }, async (client) => {
     const countRes = await client.query(
-      `SELECT COUNT(*)::int AS total FROM event_submissions WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT COUNT(*)::int AS total FROM event_submissions WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
     const totalRecords = countRes.rows[0].total;
@@ -729,7 +729,7 @@ export async function listEventSubmissions(
 
   return withTenantTransaction({ organisationId }, async (client) => {
     const countRes = await client.query(
-      `SELECT COUNT(*)::int AS total FROM event_submissions WHERE event_id = $1 AND organisation_id = $2`,
+      'SELECT COUNT(*)::int AS total FROM event_submissions WHERE event_id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
     const totalRecords = countRes.rows[0].total;

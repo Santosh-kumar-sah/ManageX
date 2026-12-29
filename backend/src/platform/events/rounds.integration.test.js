@@ -13,7 +13,6 @@ import { hashPassword } from '../auth/passwords.js';
 import { createSession, SESSION_COOKIE_NAME } from '../auth/sessionService.js';
 
 describe('Phase 02B — Multi-Round Hackathon Core Engine Suite', () => {
-  let pool;
   let ownerUserId, memberUserId, crossTenantUserId;
   let ownerCookie, memberCookie, crossTenantCookie;
   let csrfCookie = '';
@@ -24,7 +23,7 @@ describe('Phase 02B — Multi-Round Hackathon Core Engine Suite', () => {
   const testState = {};
 
   before(async () => {
-    pool = getPool();
+    getPool();
 
     // 1. Create test users inside system transaction
     const passwordHash = await hashPassword('SecurePassword123!');
@@ -35,24 +34,24 @@ describe('Phase 02B — Multi-Round Hackathon Core Engine Suite', () => {
       const prevOrgs = await client.query("SELECT id FROM organisations WHERE name LIKE 'Round2B%'");
       for (const org of prevOrgs.rows) {
         await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [org.id]);
-        await client.query("DELETE FROM event_round_advancements WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_scores WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_scoring_criteria WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_judge_assignments WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_submissions WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_rounds WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_team_invitations WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_team_members WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_teams WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_registrations WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM events WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM membership_roles WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM organisation_memberships WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM organisations WHERE id = $1", [org.id]);
+        await client.query('DELETE FROM event_round_advancements WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_scores WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_scoring_criteria WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_judge_assignments WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_submissions WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_rounds WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_team_invitations WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_team_members WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_teams WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_registrations WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM events WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM membership_roles WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM organisation_memberships WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM organisation_module_entitlements WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM organisations WHERE id = $1', [org.id]);
       }
       if (prevUserIds.length > 0) {
-        await client.query("DELETE FROM users WHERE id = ANY($1)", [prevUserIds]);
+        await client.query('DELETE FROM users WHERE id = ANY($1)', [prevUserIds]);
       }
 
       const res = await client.query(
@@ -167,24 +166,24 @@ describe('Phase 02B — Multi-Round Hackathon Core Engine Suite', () => {
       const prevOrgs = await client.query("SELECT id FROM organisations WHERE name LIKE 'Round2B%'");
       for (const org of prevOrgs.rows) {
         await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [org.id]);
-        await client.query("DELETE FROM event_round_advancements WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_scores WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_scoring_criteria WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_judge_assignments WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_submissions WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_rounds WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_team_invitations WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_team_members WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_teams WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM event_registrations WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM events WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM membership_roles WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM organisation_memberships WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id = $1", [org.id]);
-        await client.query("DELETE FROM organisations WHERE id = $1", [org.id]);
+        await client.query('DELETE FROM event_round_advancements WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_scores WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_scoring_criteria WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_judge_assignments WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_submissions WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_rounds WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_team_invitations WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_team_members WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_teams WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM event_registrations WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM events WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM membership_roles WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM organisation_memberships WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM organisation_module_entitlements WHERE organisation_id = $1', [org.id]);
+        await client.query('DELETE FROM organisations WHERE id = $1', [org.id]);
       }
       if (prevUserIds.length > 0) {
-        await client.query("DELETE FROM users WHERE id = ANY($1)", [prevUserIds]);
+        await client.query('DELETE FROM users WHERE id = ANY($1)', [prevUserIds]);
       }
     });
   });
@@ -199,6 +198,7 @@ describe('Phase 02B — Multi-Round Hackathon Core Engine Suite', () => {
 
     assert.equal(res.status, 200);
     assert.ok(Array.isArray(res.body.data.rounds));
+    assert.ok(res.body.data.rounds.every((round) => Number.isInteger(round.mcqQuestionCount)));
   });
 
   it('2. POST /rounds: Organiser successfully creates Round 1 (or next round)', async () => {
@@ -424,7 +424,7 @@ describe('Phase 02B — Multi-Round Hackathon Core Engine Suite', () => {
     // 4. Associate submission with round2
     await withTenantTransaction({ organisationId: orgAId, userId: ownerUserId }, async (client) => {
       const upRes = await client.query(
-        `UPDATE event_submissions SET round_id = $1 WHERE id = $2 RETURNING id`,
+        'UPDATE event_submissions SET round_id = $1 WHERE id = $2 RETURNING id',
         [testState.round2Id, submissionId]
       );
       assert.equal(upRes.rows.length, 1);

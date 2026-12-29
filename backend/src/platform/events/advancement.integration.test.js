@@ -27,7 +27,7 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
   let eventId;
   let round1Id, round2Id;
   let team1Id, team2Id, team3Id;
-  let critR1Id, critR2Id;
+  let critR1Id;
 
   before(async () => {
     pool = getPool();
@@ -36,7 +36,7 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
     await withSystemTransaction(async (client) => {
       const database = await client.query('SELECT current_database() AS name');
       const migration = await client.query(
-        `SELECT version FROM schema_migrations WHERE version = '20261017000035'`
+        'SELECT version FROM schema_migrations WHERE version = \'20261017000035\''
       );
       if (database.rows[0].name !== 'managex_test' || migration.rowCount !== 1) {
         throw new Error('Advancement tests require managex_test at migration 20261017000035.');
@@ -129,7 +129,7 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
     await withSystemTransaction(async (client) => {
       await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [orgAId]);
       const judgeRoleRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'organisation_member' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'organisation_member\' AND organisation_id IS NULL'
       );
       const roleId = judgeRoleRes.rows[0].id;
       const memRes = await client.query(
@@ -150,32 +150,32 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
       await withSystemTransaction(async (client) => {
         if (orgAId) {
           await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [orgAId]);
-          await client.query("DELETE FROM event_round_advancements WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_scores WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_scoring_criteria WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_judge_assignments WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_submissions WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_rounds WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_team_invitations WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_team_members WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_teams WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM event_registrations WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM events WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM membership_roles WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM organisation_memberships WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id = $1", [orgAId]);
-          await client.query("DELETE FROM organisations WHERE id = $1", [orgAId]);
+          await client.query('DELETE FROM event_round_advancements WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_scores WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_scoring_criteria WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_judge_assignments WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_submissions WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_rounds WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_team_invitations WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_team_members WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_teams WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM event_registrations WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM events WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM membership_roles WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM organisation_memberships WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM organisation_module_entitlements WHERE organisation_id = $1', [orgAId]);
+          await client.query('DELETE FROM organisations WHERE id = $1', [orgAId]);
         }
         if (orgBId) {
           await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [orgBId]);
-          await client.query("DELETE FROM membership_roles WHERE organisation_id = $1", [orgBId]);
-          await client.query("DELETE FROM organisation_memberships WHERE organisation_id = $1", [orgBId]);
-          await client.query("DELETE FROM organisation_module_entitlements WHERE organisation_id = $1", [orgBId]);
-          await client.query("DELETE FROM organisations WHERE id = $1", [orgBId]);
+          await client.query('DELETE FROM membership_roles WHERE organisation_id = $1', [orgBId]);
+          await client.query('DELETE FROM organisation_memberships WHERE organisation_id = $1', [orgBId]);
+          await client.query('DELETE FROM organisation_module_entitlements WHERE organisation_id = $1', [orgBId]);
+          await client.query('DELETE FROM organisations WHERE id = $1', [orgBId]);
         }
         const userIds = [ownerUserId, judgeUserId, part1UserId, part2UserId, part3UserId, crossUserId].filter(Boolean);
         if (userIds.length > 0) {
-          await client.query("DELETE FROM users WHERE id = ANY($1)", [userIds]);
+          await client.query('DELETE FROM users WHERE id = ANY($1)', [userIds]);
         }
       });
     }
@@ -261,7 +261,7 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
         .post(`/api/v1/organisations/${orgAId}/events/${eventId}/register`)
         .set('Cookie', [cookie, csrfCookie])
         .set('x-csrf-token', csrfToken);
-      assert.equal(reg.status, 201);
+      assert.equal(reg.status, 201, JSON.stringify(reg.body));
     }
 
     // Team 1 (Alpha)
@@ -379,7 +379,6 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
         roundId: round2Id,
       });
     assert.equal(c2.status, 201);
-    critR2Id = c2.body.data.criterion.id;
 
     // Assign judge to event
     const jAssign = await request(app)
@@ -572,17 +571,17 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
         .set('x-csrf-token', csrfToken);
     }
 
-    const t1 = await request(app)
+    await request(app)
       .post(`/api/v1/organisations/${orgAId}/events/${tieEventId}/teams`)
       .set('Cookie', [part1Cookie, csrfCookie])
       .set('x-csrf-token', csrfToken)
       .send({ name: 'Tie Team 1' });
-    const t2 = await request(app)
+    await request(app)
       .post(`/api/v1/organisations/${orgAId}/events/${tieEventId}/teams`)
       .set('Cookie', [part2Cookie, csrfCookie])
       .set('x-csrf-token', csrfToken)
       .send({ name: 'Tie Team 2' });
-    const t3 = await request(app)
+    await request(app)
       .post(`/api/v1/organisations/${orgAId}/events/${tieEventId}/teams`)
       .set('Cookie', [part3Cookie, csrfCookie])
       .set('x-csrf-token', csrfToken)
@@ -666,7 +665,7 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
         advancementThreshold: 85,
         status: 'open',
       });
-    const thrRoundId = thrRound.body.data.round.id;
+    assert.equal(thrRound.status, 201);
 
     // Advance Round 1 using score_threshold = 85
     // Alpha had 90 (qualifies), Beta had 80 (eliminated), Gamma had 70 (eliminated)
@@ -737,7 +736,7 @@ describe('Phase 02C — Multi-Round Submissions, Advancement & Scoring Engine Su
   it('15. AUD-001: Round submissions, advancements, and publications generate audit log entries', async () => {
     const actions = await withTenantTransaction({ organisationId: orgAId, userId: ownerUserId }, async (client) => {
       const auditRes = await client.query(
-        `SELECT action FROM audit_logs WHERE organisation_id = $1 ORDER BY created_at DESC`,
+        'SELECT action FROM audit_logs WHERE organisation_id = $1 ORDER BY created_at DESC',
         [orgAId]
       );
       return auditRes.rows.map((r) => r.action);

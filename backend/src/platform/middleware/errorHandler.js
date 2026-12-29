@@ -6,8 +6,8 @@ import { AppError } from '../common/errors.js';
  * Central Express error-handling middleware.
  * Adheres to docs/api-contracts.md error response shape.
  */
-// eslint-disable-next-line no-unused-vars
-export function errorHandler(err, req, res, next) {
+
+export function errorHandler(err, req, res, _next) {
   const requestId = req.id;
 
   // Handle Zod validation errors

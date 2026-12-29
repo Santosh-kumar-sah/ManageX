@@ -37,7 +37,6 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
   let createdTeamId;
   let inviteToken;
   let concTeamId;
-  let concEventId;
 
   before(async () => {
     // 1. Fetch CSRF token
@@ -314,7 +313,7 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
     const eventPath = `/api/v1/organisations/${orgId}/events/${privateEventId}`;
     const ownerRegistration = await request(app).post(`${eventPath}/register`)
       .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send();
-    assert.equal(ownerRegistration.status, 201);
+    assert.equal(ownerRegistration.status, 201, JSON.stringify(ownerRegistration.body));
     const team = await request(app).post(`${eventPath}/teams`)
       .set('Cookie', [ownerCookie, csrfCookie]).set('X-CSRF-Token', csrfToken)
       .send({ name: `Private team ${runTag}` });
@@ -545,7 +544,6 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
       });
     }
 
-    concEventId = evRes;
     // 3. Participant A creates a team (1/2 members)
     const teamRes = await request(app)
       .post(`/api/v1/organisations/${orgId}/events/${evRes}/teams`)
@@ -616,7 +614,7 @@ describe('Phase 6C — Hackathon Teams & URL Submissions Suite', () => {
     // Verify remaining member became owner
     const afterMembers = await withSystemTransaction(async (client) => {
       const res = await client.query(
-        `SELECT * FROM event_team_members WHERE team_id = $1`,
+        'SELECT * FROM event_team_members WHERE team_id = $1',
         [teamInfo.id]
       );
       return res.rows;

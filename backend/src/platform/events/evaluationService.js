@@ -24,20 +24,12 @@ import { createCalendarEvent } from '../integrations/googleCalendarClient.js';
 // Meeting URL release window: 10 minutes prior to session start
 const MEETING_LINK_RELEASE_WINDOW_MS = 10 * 60 * 1000;
 
-function assertValidDate(value, fieldName) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    throw new ValidationError(`${fieldName} must be a valid date-time.`);
-  }
-  return date;
-}
-
 /**
  * Projects an evaluation session according to the caller's authorized scope.
  * Redacts meeting_url until release window for participants.
  * Never exposes private notes, default URLs, or judge identities to participants.
  */
-export function projectSessionForCaller(session, { isOrganiser = false, isJudge = false, callerUserId = null } = {}) {
+export function projectSessionForCaller(session, { isOrganiser = false, isJudge = false } = {}) {
   if (!session) return null;
 
   const now = Date.now();
@@ -94,7 +86,7 @@ export async function getRoundEvaluation(organisationId, eventId, roundId, calle
   return withTenantTransaction({ organisationId, userId: callerContext.userId }, async (client) => {
     // 1. Verify round exists in this event
     const roundRes = await client.query(
-      `SELECT id, name, round_number, status FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT id, name, round_number, status FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
 
@@ -106,7 +98,7 @@ export async function getRoundEvaluation(organisationId, eventId, roundId, calle
 
     // 2. Fetch round_evaluations record
     const evalRes = await client.query(
-      `SELECT * FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT * FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
 
@@ -124,11 +116,11 @@ export async function getRoundEvaluation(organisationId, eventId, roundId, calle
 
     // Fetch panels count and sessions count
     const panelsRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM evaluation_panels WHERE round_evaluation_id = $1`,
+      'SELECT COUNT(*)::int AS count FROM evaluation_panels WHERE round_evaluation_id = $1',
       [ev.id]
     );
     const sessionsRes = await client.query(
-      `SELECT COUNT(*)::int AS count FROM evaluation_sessions WHERE round_evaluation_id = $1 AND status != 'cancelled'`,
+      'SELECT COUNT(*)::int AS count FROM evaluation_sessions WHERE round_evaluation_id = $1 AND status != \'cancelled\'',
       [ev.id]
     );
 
@@ -137,7 +129,7 @@ export async function getRoundEvaluation(organisationId, eventId, roundId, calle
 
     if (!isOrganiser && !isJudge && callerContext.userId) {
       const judgeCheck = await client.query(
-        `SELECT 1 FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2`,
+        'SELECT 1 FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2',
         [ev.id, callerContext.userId]
       );
       if (judgeCheck.rows.length > 0) {
@@ -230,7 +222,7 @@ export async function createRoundEvaluation(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify round exists
     const roundRes = await client.query(
-      `SELECT id, event_id, format FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT id, event_id, format FROM event_rounds WHERE id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
     if (roundRes.rows.length === 0) {
@@ -242,7 +234,7 @@ export async function createRoundEvaluation(
 
     // 2. Check for existing evaluation (1:0..1)
     const existing = await client.query(
-      `SELECT id FROM round_evaluations WHERE round_id = $1`,
+      'SELECT id FROM round_evaluations WHERE round_id = $1',
       [roundId]
     );
     if (existing.rows.length > 0) {
@@ -321,7 +313,7 @@ export async function updateRoundEvaluation(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const curRes = await client.query(
-      `SELECT * FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -467,7 +459,7 @@ export async function createEvaluationPanel(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Get round evaluation
     const evalRes = await client.query(
-      `SELECT id FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT id FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
     if (evalRes.rows.length === 0) {
@@ -479,7 +471,7 @@ export async function createEvaluationPanel(
     let num = Number(orderIndex) || Number(panelNumber);
     if (!num) {
       const maxRes = await client.query(
-        `SELECT COALESCE(MAX(order_index), 0) + 1 AS next_num FROM evaluation_panels WHERE round_evaluation_id = $1`,
+        'SELECT COALESCE(MAX(order_index), 0) + 1 AS next_num FROM evaluation_panels WHERE round_evaluation_id = $1',
         [evalId]
       );
       num = maxRes.rows[0].next_num;
@@ -534,7 +526,7 @@ export async function createEvaluationPanel(
 export async function listEvaluationPanels(organisationId, eventId, roundId, callerContext = {}) {
   return withTenantTransaction({ organisationId, userId: callerContext.userId }, async (client) => {
     const evalRes = await client.query(
-      `SELECT id, status FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT id, status FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
 
@@ -549,7 +541,7 @@ export async function listEvaluationPanels(organisationId, eventId, roundId, cal
 
     if (!isOrganiser && !isJudge && callerContext.userId) {
       const judgeCheck = await client.query(
-        `SELECT panel_id FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2`,
+        'SELECT panel_id FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2',
         [evalId, callerContext.userId]
       );
       if (judgeCheck.rows.length > 0) {
@@ -635,7 +627,7 @@ export async function updateEvaluationPanel(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const curRes = await client.query(
-      `SELECT * FROM evaluation_panels WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM evaluation_panels WHERE id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [panelId, eventId, organisationId]
     );
 
@@ -700,7 +692,7 @@ export async function deleteEvaluationPanel(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Check for active sessions
     const activeSessions = await client.query(
-      `SELECT COUNT(*)::int AS count FROM evaluation_sessions WHERE panel_id = $1 AND status != 'cancelled'`,
+      'SELECT COUNT(*)::int AS count FROM evaluation_sessions WHERE panel_id = $1 AND status != \'cancelled\'',
       [panelId]
     );
 
@@ -712,7 +704,7 @@ export async function deleteEvaluationPanel(
     }
 
     const delRes = await client.query(
-      `DELETE FROM evaluation_panels WHERE id = $1 AND event_id = $2 AND organisation_id = $3 RETURNING *`,
+      'DELETE FROM evaluation_panels WHERE id = $1 AND event_id = $2 AND organisation_id = $3 RETURNING *',
       [panelId, eventId, organisationId]
     );
 
@@ -775,7 +767,7 @@ export async function assignJudgeToPanel(
 
     // 2. Verify target user exists and is active
     const userRes = await client.query(
-      `SELECT id, full_name, email, status FROM users WHERE id = $1`,
+      'SELECT id, full_name, email, status FROM users WHERE id = $1',
       [judgeUserId]
     );
     if (userRes.rows.length === 0) {
@@ -787,7 +779,7 @@ export async function assignJudgeToPanel(
 
     // 3. Check for existing panel assignment in this evaluation (uq_pjudges_eval_judge)
     const existing = await client.query(
-      `SELECT panel_id FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2`,
+      'SELECT panel_id FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2',
       [panel.round_evaluation_id, judgeUserId]
     );
     if (existing.rows.length > 0) {
@@ -1028,7 +1020,6 @@ export async function createEvaluationSession(
     endsAt,
     slotIndex = 1,
     meetingUrl = null,
-    evaluationOrder = 1,
   } = data;
 
   if (!panelId || !teamId || !startsAt || !endsAt) {
@@ -1044,7 +1035,7 @@ export async function createEvaluationSession(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify round evaluation
     const evalRes = await client.query(
-      `SELECT id, buffer_minutes, evaluation_mode FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT id, buffer_minutes, evaluation_mode FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
     if (evalRes.rows.length === 0) {
@@ -1054,7 +1045,7 @@ export async function createEvaluationSession(
 
     // 2. Verify panel belongs to evaluation and lock
     const panelRes = await client.query(
-      `SELECT id, meeting_url FROM evaluation_panels WHERE id = $1 AND round_evaluation_id = $2 FOR UPDATE`,
+      'SELECT id, meeting_url FROM evaluation_panels WHERE id = $1 AND round_evaluation_id = $2 FOR UPDATE',
       [panelId, evalId]
     );
     if (panelRes.rows.length === 0) {
@@ -1064,7 +1055,7 @@ export async function createEvaluationSession(
 
     // 3. Verify team belongs to event
     const teamRes = await client.query(
-      `SELECT id, name FROM event_teams WHERE id = $1 AND event_id = $2`,
+      'SELECT id, name FROM event_teams WHERE id = $1 AND event_id = $2',
       [teamId, eventId]
     );
     if (teamRes.rows.length === 0) {
@@ -1251,7 +1242,7 @@ export async function acceptEvaluationJudgeInvitation(rawToken, currentUser, { i
         "SELECT set_config('app.current_organisation_id', $1::text, true)",
         [invitation.organisation_id]
       );
-      await client.query(`UPDATE evaluation_judge_invitations SET status = 'expired' WHERE id = $1`, [invitation.id]);
+      await client.query('UPDATE evaluation_judge_invitations SET status = \'expired\' WHERE id = $1', [invitation.id]);
       throw new ValidationError('This invitation has expired.');
     }
     if (currentUser.email.toLowerCase().trim() !== invitation.invited_email.toLowerCase().trim()) {
@@ -1339,7 +1330,7 @@ export async function completeRoundEvaluation(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const evaluation = await client.query(
-      `SELECT * FROM round_evaluations WHERE organisation_id = $1 AND event_id = $2 AND round_id = $3 FOR UPDATE`,
+      'SELECT * FROM round_evaluations WHERE organisation_id = $1 AND event_id = $2 AND round_id = $3 FOR UPDATE',
       [organisationId, eventId, roundId]
     );
     if (!evaluation.rows.length) throw new NotFoundError('Evaluation configuration not found.', 'EVALUATION_NOT_FOUND');
@@ -1357,7 +1348,7 @@ export async function completeRoundEvaluation(
     if (incomplete.rows.length) throw new ConflictError('All evaluation sessions must reach a terminal status first.', 'EVALUATION_SESSIONS_INCOMPLETE');
 
     const criteria = await client.query(
-      `SELECT id FROM event_scoring_criteria WHERE organisation_id = $1 AND event_id = $2`,
+      'SELECT id FROM event_scoring_criteria WHERE organisation_id = $1 AND event_id = $2',
       [organisationId, eventId]
     );
     if (!criteria.rows.length) throw new ConflictError('At least one scoring criterion is required.', 'NO_SCORING_CRITERIA');
@@ -1387,7 +1378,7 @@ export async function completeRoundEvaluation(
     if (missing.rows.length) throw new ConflictError('Required scores are incomplete.', 'EVALUATION_SCORES_INCOMPLETE');
 
     const updated = await client.query(
-      `UPDATE round_evaluations SET status = 'completed', updated_at = NOW() WHERE id = $1 RETURNING status`,
+      'UPDATE round_evaluations SET status = \'completed\', updated_at = NOW() WHERE id = $1 RETURNING status',
       [ev.id]
     );
     await recordAuditEvent({
@@ -1420,7 +1411,7 @@ export async function generateEvaluationSchedule(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Lock round_evaluations row
     const evalRes = await client.query(
-      `SELECT * FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3 FOR UPDATE',
       [roundId, eventId, organisationId]
     );
 
@@ -1432,7 +1423,7 @@ export async function generateEvaluationSchedule(
 
     // 2. Fetch panels and lock
     const panelsRes = await client.query(
-      `SELECT * FROM evaluation_panels WHERE round_evaluation_id = $1 ORDER BY order_index ASC FOR UPDATE`,
+      'SELECT * FROM evaluation_panels WHERE round_evaluation_id = $1 ORDER BY order_index ASC FOR UPDATE',
       [ev.id]
     );
 
@@ -1463,7 +1454,7 @@ export async function generateEvaluationSchedule(
     }
 
     const validTeamsRes = await client.query(
-      `SELECT id FROM event_teams WHERE organisation_id = $1 AND event_id = $2 AND id = ANY($3::uuid[])`,
+      'SELECT id FROM event_teams WHERE organisation_id = $1 AND event_id = $2 AND id = ANY($3::uuid[])',
       [organisationId, eventId, teamIds]
     );
     if (validTeamsRes.rows.length !== teamIds.length) {
@@ -1494,11 +1485,11 @@ export async function generateEvaluationSchedule(
     // 5. Clean up existing uncompleted sessions if overwrite requested
     if (options.overwriteExisting === true) {
       await client.query(
-        `DELETE FROM evaluation_sessions WHERE round_evaluation_id = $1 AND status = 'scheduled'`,
+        'DELETE FROM evaluation_sessions WHERE round_evaluation_id = $1 AND status = \'scheduled\'',
         [ev.id]
       );
       await client.query(
-        `DELETE FROM event_judge_assignments WHERE round_id = $1 AND source = 'evaluation_panel' AND evaluation_session_id IS NOT NULL`,
+        'DELETE FROM event_judge_assignments WHERE round_id = $1 AND source = \'evaluation_panel\' AND evaluation_session_id IS NOT NULL',
         [roundId]
       );
     }
@@ -1666,7 +1657,7 @@ export async function rescheduleEvaluationSession(
 
     // 2. Lock target panel and verify
     const panelRes = await client.query(
-      `SELECT id, meeting_url FROM evaluation_panels WHERE id = $1 AND round_evaluation_id = $2 FOR UPDATE`,
+      'SELECT id, meeting_url FROM evaluation_panels WHERE id = $1 AND round_evaluation_id = $2 FOR UPDATE',
       [targetPanelId, session.round_evaluation_id]
     );
     if (panelRes.rows.length === 0) {
@@ -1706,7 +1697,7 @@ export async function rescheduleEvaluationSession(
     if (targetPanelId !== session.panel_id) {
       // Remove old panel judge assignments for this session
       await client.query(
-        `DELETE FROM event_judge_assignments WHERE evaluation_session_id = $1 AND source = 'evaluation_panel'`,
+        'DELETE FROM event_judge_assignments WHERE evaluation_session_id = $1 AND source = \'evaluation_panel\'',
         [sessionId]
       );
       // Synchronise new panel judges
@@ -1775,11 +1766,9 @@ export async function cancelEvaluationSession(
       throw new NotFoundError('Evaluation session not found.', 'SESSION_NOT_FOUND');
     }
 
-    const cancelled = res.rows[0];
-
     // Remove session-specific judge assignments
     await client.query(
-      `DELETE FROM event_judge_assignments WHERE evaluation_session_id = $1 AND source = 'evaluation_panel'`,
+      'DELETE FROM event_judge_assignments WHERE evaluation_session_id = $1 AND source = \'evaluation_panel\'',
       [sessionId]
     );
 
@@ -1872,7 +1861,7 @@ export async function listEvaluationSessions(
   return withTenantTransaction({ organisationId, userId: callerContext.userId }, async (client) => {
     // 1. Get round evaluation
     const evalRes = await client.query(
-      `SELECT id, status, default_meeting_url FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3`,
+      'SELECT id, status, default_meeting_url FROM round_evaluations WHERE round_id = $1 AND event_id = $2 AND organisation_id = $3',
       [roundId, eventId, organisationId]
     );
 
@@ -1886,15 +1875,13 @@ export async function listEvaluationSessions(
 
     if (!isOrganiser && !isJudge && callerContext.userId) {
       const judgeCheck = await client.query(
-        `SELECT 1 FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2`,
+        'SELECT 1 FROM evaluation_panel_judges WHERE round_evaluation_id = $1 AND judge_user_id = $2',
         [ev.id, callerContext.userId]
       );
       if (judgeCheck.rows.length > 0) {
         isJudge = true;
       }
     }
-    const isParticipant = callerContext.isParticipant === true;
-
     // Build query with joins for team name and panel name
     let sql = `
       SELECT 
@@ -1945,7 +1932,7 @@ export async function listEvaluationSessions(
       paramIdx++;
     }
 
-    sql += ` ORDER BY es.starts_at ASC, es.slot_index ASC, ep.order_index ASC, es.id ASC`;
+    sql += ' ORDER BY es.starts_at ASC, es.slot_index ASC, ep.order_index ASC, es.id ASC';
 
     const res = await client.query(sql, params);
 
@@ -2084,7 +2071,7 @@ async function getGoogleAccessTokenForOrg(organisationId) {
       throw new Error('No access token returned');
     }
     return authResult.accessToken;
-  } catch (err) {
+  } catch {
     throw new ValidationError(
       'Google integration is not connected or authorization expired. Please connect your Google account in Organisation Settings -> Integrations.',
       'GOOGLE_NOT_CONNECTED'
@@ -2297,7 +2284,7 @@ export async function bulkGeneratePanelsMeetingUrls(
       const evRow = evalRes.rows[0];
 
       const panelsRes = await client.query(
-        `SELECT * FROM evaluation_panels WHERE round_evaluation_id = $1 AND organisation_id = $2 ORDER BY order_index ASC`,
+        'SELECT * FROM evaluation_panels WHERE round_evaluation_id = $1 AND organisation_id = $2 ORDER BY order_index ASC',
         [evRow.id, organisationId]
       );
 
@@ -2349,12 +2336,12 @@ export async function bulkGeneratePanelsMeetingUrls(
   await withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     for (const item of generated) {
       await client.query(
-        `UPDATE evaluation_panels SET meeting_url = $1, updated_at = NOW() WHERE id = $2 AND organisation_id = $3`,
+        'UPDATE evaluation_panels SET meeting_url = $1, updated_at = NOW() WHERE id = $2 AND organisation_id = $3',
         [item.meetingUrl, item.panelId, organisationId]
       );
 
       await client.query(
-        `UPDATE evaluation_sessions SET meeting_url = $1, updated_at = NOW() WHERE panel_id = $2 AND organisation_id = $3`,
+        'UPDATE evaluation_sessions SET meeting_url = $1, updated_at = NOW() WHERE panel_id = $2 AND organisation_id = $3',
         [item.meetingUrl, item.panelId, organisationId]
       );
     }

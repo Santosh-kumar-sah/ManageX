@@ -9,33 +9,32 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { app } from '../../app.js';
 import { getPool } from '../database/pool.js';
-import { withSystemTransaction, withTenantTransaction } from '../database/transaction.js';
+import { withSystemTransaction } from '../database/transaction.js';
 import { hashPassword } from '../auth/passwords.js';
 import { createSession, SESSION_COOKIE_NAME } from '../auth/sessionService.js';
 
 describe('Phase 02D — Multi-Round Hackathon Finalization & Integrity Hardening Suite', () => {
   const runId = randomUUID();
   const prefix = `r2d_${runId.replaceAll('-', '').slice(0, 10)}`;
-  let pool;
   let ownerUserId, judge1UserId, judge2UserId, part1UserId, part2UserId, part3UserId, crossUserId;
   let ownerCookie, judge1Cookie, judge2Cookie, part1Cookie, part2Cookie, part3Cookie, crossCookie;
   let csrfCookie = '';
   let csrfToken = '';
 
-  let orgAId, orgBId;
+  let orgAId;
   let eventId;
   let round1Id, round2Id;
   let team1Id, team2Id, team3Id;
-  let critR1Id, critR2Id;
+  let critR1Id;
 
   before(async () => {
-    pool = getPool();
+    getPool();
 
     // Verify safe isolated test database
     await withSystemTransaction(async (client) => {
       const database = await client.query('SELECT current_database() AS name');
       const migration = await client.query(
-        `SELECT version FROM schema_migrations WHERE version = '20261017000035'`
+        'SELECT version FROM schema_migrations WHERE version = \'20261017000035\''
       );
       if (database.rows[0].name !== 'managex_test' || migration.rowCount !== 1) {
         throw new Error('Hardening tests require managex_test at migration 20261017000035.');
@@ -123,13 +122,12 @@ describe('Phase 02D — Multi-Round Hackathon Finalization & Integrity Hardening
       .set('x-csrf-token', csrfToken)
       .send({ name: `Round2D Org B ${prefix}`, slug: `${prefix}-org-b` });
     assert.equal(orgResB.status, 201);
-    orgBId = orgResB.body.data.organisation.id;
 
     // 5. Add Judges as members of Org A
     await withSystemTransaction(async (client) => {
       await client.query("SELECT set_config('app.current_organisation_id', $1::text, true)", [orgAId]);
       const roleRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'organisation_member' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'organisation_member\' AND organisation_id IS NULL'
       );
       const roleId = roleRes.rows[0].id;
 

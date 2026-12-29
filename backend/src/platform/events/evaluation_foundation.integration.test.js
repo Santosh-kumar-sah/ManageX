@@ -13,7 +13,6 @@ import { withSystemTransaction, withTenantTransaction } from '../database/transa
 import { hashPassword } from '../auth/passwords.js';
 
 describe('Phase 2A — Evaluation Database Foundation Suite', () => {
-  let pool;
   let ownerUserId, judgeUserId, studentUserId, student2UserId, crossTenantUserId, platformAdminUserId;
   let orgAId, orgBId;
   let eventAId, eventBId;
@@ -21,7 +20,7 @@ describe('Phase 2A — Evaluation Database Foundation Suite', () => {
   let teamAId, teamA2Id, teamBId;
 
   before(async () => {
-    pool = getPool();
+    getPool();
     const passwordHash = await hashPassword('SecurePassword123!');
 
     await withSystemTransaction(async (client) => {
@@ -96,7 +95,7 @@ describe('Phase 2A — Evaluation Database Foundation Suite', () => {
       );
       const ownerRoleId = (await client.query("SELECT id FROM roles WHERE slug = 'organisation_owner'")).rows[0].id;
       await client.query(
-        "INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)",
+        'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
         [orgAId, memARes.rows[0].id, ownerRoleId]
       );
 
@@ -106,15 +105,15 @@ describe('Phase 2A — Evaluation Database Foundation Suite', () => {
         [orgBId, crossTenantUserId]
       );
       await client.query(
-        "INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)",
+        'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
         [orgBId, memBRes.rows[0].id, ownerRoleId]
       );
 
       // Entitle events module
       const eventsModuleId = (await client.query("SELECT id FROM modules WHERE slug = 'events'")).rows[0]?.id;
       if (eventsModuleId) {
-        await client.query("INSERT INTO organisation_module_entitlements (organisation_id, module_id, is_enabled) VALUES ($1, $2, true) ON CONFLICT DO NOTHING", [orgAId, eventsModuleId]);
-        await client.query("INSERT INTO organisation_module_entitlements (organisation_id, module_id, is_enabled) VALUES ($1, $2, true) ON CONFLICT DO NOTHING", [orgBId, eventsModuleId]);
+        await client.query('INSERT INTO organisation_module_entitlements (organisation_id, module_id, is_enabled) VALUES ($1, $2, true) ON CONFLICT DO NOTHING', [orgAId, eventsModuleId]);
+        await client.query('INSERT INTO organisation_module_entitlements (organisation_id, module_id, is_enabled) VALUES ($1, $2, true) ON CONFLICT DO NOTHING', [orgBId, eventsModuleId]);
       }
 
       // 4. Create Event A (Org A) and Event B (Org B)
@@ -183,7 +182,7 @@ describe('Phase 2A — Evaluation Database Foundation Suite', () => {
         [orgAId, eventAId, studentUserId]
       );
       await client.query(
-        "INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id, is_owner) VALUES ($1, $2, $3, $4, true)",
+        'INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id, is_owner) VALUES ($1, $2, $3, $4, true)',
         [orgAId, eventAId, teamAId, studentUserId]
       );
 
@@ -203,7 +202,7 @@ describe('Phase 2A — Evaluation Database Foundation Suite', () => {
         [orgAId, eventAId, student2UserId]
       );
       await client.query(
-        "INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id, is_owner) VALUES ($1, $2, $3, $4, true)",
+        'INSERT INTO event_team_members (organisation_id, event_id, team_id, user_id, is_owner) VALUES ($1, $2, $3, $4, true)',
         [orgAId, eventAId, teamA2Id, student2UserId]
       );
 

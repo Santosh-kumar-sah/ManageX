@@ -52,7 +52,8 @@ describe('academic registration requirements', () => {
     const path = `/api/v1/organisations/${orgId}/events/${eventId}/register`;
     const sendRegistration = (body) => request(app).post(path)
       .set('Cookie', [participantCookie, csrfCookie]).set('X-CSRF-Token', csrfToken).send(body);
-    assert.equal((await sendRegistration({})).status, 422);
+    const missingDetails = await sendRegistration({});
+    assert.equal(missingDetails.status, 422, JSON.stringify(missingDetails.body));
     assert.equal((await sendRegistration({ academicConfirmed: true })).status, 422);
     const profile = await request(app).put('/api/v1/auth/academic-profile')
       .set('Cookie', [participantCookie, csrfCookie]).set('X-CSRF-Token', csrfToken)

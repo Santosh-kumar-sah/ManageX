@@ -19,8 +19,6 @@ describe('Event Portal & Student Dashboard Suite', () => {
   let studentACookie;
   let studentBId;
   let studentBCookie;
-  let csrfCookie;
-  let csrfToken;
 
   let orgId;
   let eventAId;
@@ -130,9 +128,7 @@ describe('Event Portal & Student Dashboard Suite', () => {
     studentBCookie = `${SESSION_COOKIE_NAME}=${sB.rawToken}`;
 
     // Get CSRF token
-    const csrfRes = await request(app).get('/api/v1/auth/csrf');
-    csrfToken = csrfRes.body?.data?.csrfToken;
-    csrfCookie = csrfRes.headers['set-cookie']?.[0]?.split(';')[0];
+    await request(app).get('/api/v1/auth/csrf');
   });
 
   it('1. GET /api/v1/events/participant/dashboard: unauthenticated request fails with 401', async () => {
