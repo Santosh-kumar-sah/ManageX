@@ -64,8 +64,12 @@ export function HomePage() {
   const { organisations } = useOrg();
   const [openQuestion, setOpenQuestion] = useState<number | null>(null);
   const hasWorkspace = organisations.length > 0 || user?.isPlatformAdmin;
-  const accountPath = isAuthenticated ? (hasWorkspace ? '/app' : '/events/dashboard') : '/auth/register';
-  const accountLabel = isAuthenticated ? (hasWorkspace ? 'Open workspace' : 'My events') : 'Create account';
+  const organiserPath = isAuthenticated
+    ? hasWorkspace ? '/app' : '/app/organisations'
+    : '/auth/register?accountType=organisation';
+  const organiserLabel = isAuthenticated
+    ? hasWorkspace ? 'Open workspace' : 'Create organisation'
+    : 'Start your organisation';
 
   return (
     <div className="mx-home">
@@ -77,8 +81,8 @@ export function HomePage() {
           <h1 id="home-heading"><span>Bring people</span>{' '}<span>together. Move</span>{' '}<span>work <em>forward.</em></span></h1>
           <p>Run events, plan meetings and keep team projects on track in one workspace.</p>
           <div className="hero-actions">
-            <Link className="home-primary" to={accountPath}>{accountLabel}</Link>
-            <Link className="home-text-link" to="/events">Browse events <ArrowUpRight aria-hidden="true" /></Link>
+            <Link className="home-primary" to={organiserPath}>{organiserLabel}</Link>
+            <Link className="home-text-link" to="/events?type=hackathon">Browse hackathons <ArrowUpRight aria-hidden="true" /></Link>
           </div>
         </div>
       </section>

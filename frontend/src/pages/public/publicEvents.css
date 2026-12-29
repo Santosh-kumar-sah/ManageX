@@ -7,7 +7,7 @@
 .public-discovery-hero {
   min-height: 25rem;
   color: #f7fff9;
-  background: linear-gradient(90deg, rgba(2, 32, 24, .96) 0%, rgba(2, 36, 27, .86) 42%, rgba(2, 36, 27, .18) 100%), url('/art/participant-hackathon-backdrop.png') 62% 44% / cover no-repeat #09251d;
+  background: linear-gradient(90deg, rgba(2, 32, 24, .96) 0%, rgba(2, 36, 27, .86) 42%, rgba(2, 36, 27, .18) 100%), url('/art/participant-hackathon-backdrop.webp') 62% 44% / cover no-repeat #09251d;
 }
 .public-discovery-hero-inner { width: min(100%, 84rem); margin: 0 auto; padding: clamp(3rem, 6vw, 5.5rem) clamp(1rem, 4vw, 3rem); }
 .public-discovery-eyebrow { color: #9fe3bb; font-size: .75rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
@@ -94,7 +94,7 @@
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(4, 27, 23, .8) 0%, rgba(4, 27, 23, .45) 43%, rgba(4, 27, 23, .16) 100%), url('/art/participant-hackathon-backdrop.png') center 40% / cover no-repeat #09251d;
+  background: linear-gradient(90deg, rgba(4, 27, 23, .8) 0%, rgba(4, 27, 23, .45) 43%, rgba(4, 27, 23, .16) 100%), url('/art/participant-hackathon-backdrop.webp') center 40% / cover no-repeat #09251d;
 }
 .participant-event-experience .participant-event-actions { padding: .7rem .85rem; border: 1px solid rgba(218, 255, 228, .24); border-radius: .85rem; background: rgba(4, 31, 25, .76); backdrop-filter: blur(12px); }
 .participant-event-experience .participant-event-actions a,
@@ -233,4 +233,9 @@
   .public-discovery-filters button, .public-event-card { transition: none; }
   .public-event-hero-art { animation: none; }
   .public-event-card { transition: none; }
+}
+
+@media (max-width: 40rem) {
+  .public-discovery-hero { background-image: linear-gradient(90deg, rgba(2, 32, 24, .96) 0%, rgba(2, 36, 27, .86) 42%, rgba(2, 36, 27, .18) 100%), url('/art/participant-hackathon-backdrop-small.webp'); }
+  .participant-experience-backdrop { background-image: linear-gradient(90deg, rgba(4, 27, 23, .8) 0%, rgba(4, 27, 23, .45) 43%, rgba(4, 27, 23, .16) 100%), url('/art/participant-hackathon-backdrop-small.webp'); }
 }

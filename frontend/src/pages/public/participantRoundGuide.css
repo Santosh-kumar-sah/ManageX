@@ -1,0 +1,5 @@
+.participant-round-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 2rem; margin-top: .35rem; color: #0b6447; font-size: .78rem; font-weight: 750; text-decoration: underline; text-underline-offset: .18rem; }
+.participant-round-link:focus-visible { outline: 3px solid #0b6447; outline-offset: 3px; }
+.participant-round-step { padding-bottom: 1.2rem; }
+.participant-round-step > div { min-width: 0; }
+.participant-round-step p { overflow-wrap: anywhere; }

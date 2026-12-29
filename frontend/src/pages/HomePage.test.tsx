@@ -14,15 +14,15 @@ function renderHome(signedIn = false, workspace = false) {
 }
 
 describe('ManageX homepage', () => {
-  it('offers registration and public events to a visitor', () => {
+  it('offers organisation setup and a filtered hackathon browse path to a visitor', () => {
     const html = renderHome();
-    expect(html).toContain('href="/auth/register"');
-    expect(html).toContain('href="/events"');
-    expect(html).toContain('Browse events');
+    expect(html).toContain('href="/auth/register?accountType=organisation"');
+    expect(html).toContain('href="/events?type=hackathon"');
+    expect(html).toContain('Browse hackathons');
   });
 
   it('opens the applicable destination for returning participants and members', () => {
-    expect(renderHome(true)).toContain('href="/events/dashboard"');
+    expect(renderHome(true)).toContain('href="/app/organisations"');
     expect(renderHome(true, true)).toContain('href="/app"');
   });
 

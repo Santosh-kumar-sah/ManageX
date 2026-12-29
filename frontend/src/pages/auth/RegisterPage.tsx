@@ -13,7 +13,9 @@ import { saveInvitationReturn } from './invitationReturn';
 export function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [accountType, setAccountType] = useState<'individual' | 'organisation'>('individual');
+  const [accountType, setAccountType] = useState<'individual' | 'organisation'>(
+    () => new URLSearchParams(location.search).get('accountType') === 'organisation' ? 'organisation' : 'individual'
+  );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [orgName, setOrgName] = useState('');

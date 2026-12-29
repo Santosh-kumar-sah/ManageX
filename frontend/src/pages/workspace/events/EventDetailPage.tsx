@@ -53,6 +53,7 @@ import { EditEventDialog } from './EditEventDialog';
 import { AiEventContentModal } from './AiEventContentModal';
 import { AiJudgingRubricModal } from './AiJudgingRubricModal';
 import { ExternalParticipantInvites } from './ExternalParticipantInvites';
+import { HackathonSetupGuide } from './HackathonSetupGuide';
 import {
   EventItem,
   EventStatus,
@@ -1612,6 +1613,20 @@ export function EventDetailPage({
       {/* Tab 1: Overview */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
+          {event.eventType === 'hackathon' && (canManageRounds || canManageJudging || canManageStatus) && <HackathonSetupGuide
+            event={event}
+            rounds={rounds}
+            roundsLoading={isLoadingRounds}
+            criteriaCount={criteria.length}
+            judgeCount={judgeAssignments.length}
+            organisationId={effectiveOrgId || event.organisationId}
+            canManageRounds={Boolean(canManageRounds)}
+            canManageJudging={Boolean(canManageJudging)}
+            onOpenTab={(tab, subtab) => {
+              if (subtab) handleJudgingSubTabChange(subtab);
+              handleTabClick(tab);
+            }}
+          />}
           <details className="mx-event-progress">
             <summary>Event status <span>{EVENT_STATUS_LABELS[event.status]}</span></summary>
           <div className="mx-event-stages">

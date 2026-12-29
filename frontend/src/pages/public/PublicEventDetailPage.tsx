@@ -53,6 +53,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { FormField } from '@/components/ui/FormField';
 import './publicEvents.css';
 import { loadEventWithParticipantFallback } from './participantEventAccess';
+import { participantRoundView } from './participantRoundView';
+import './participantRoundGuide.css';
 
 type EventSection = 'overview' | 'about' | 'team' | 'submission' | 'rounds' | 'schedule' | 'results';
 type AcademicProfile = { institution: string; course: string; studyYear: string };
@@ -814,6 +816,7 @@ export function PublicEventDetailPage({
   const participantExperience = Boolean(isHackathon && isRegistered);
   const activityRounds = eventRounds.filter((round) => round.format && round.format !== 'legacy');
   const relevantRound = activityRounds.find((round) => round.status !== 'completed') || activityRounds.at(-1);
+  const relevantRoundGuidance = relevantRound ? participantRoundView(relevantRound, event.timezone, Boolean(myTeam), now.getTime()) : null;
   const overviewRounds = [...eventRounds].sort((first, second) => first.roundNumber - second.roundNumber);
   const sections = [
     ...(participantExperience ? [{ id: 'overview' as const, label: 'Overview', detail: 'Your progress', icon: Layers }] : []),
@@ -834,10 +837,10 @@ export function PublicEventDetailPage({
       ? isEventOpenForRegistration
         ? { title: 'Ready to take part?', detail: 'Register for this event to unlock your participant tools.', section: null }
         : { title: 'Explore the event', detail: 'Check the schedule and event details while registration is unavailable.', section: null }
-    : isHackathon && !myTeam
+    : isHackathon && !myTeam && (!relevantRound || relevantRound.participationMode !== 'individual')
       ? { title: 'Find your team', detail: 'Create a team, join an open team, or use an invitation code.', section: 'team' as EventSection }
       : !showGenericSubmission && relevantRound
-        ? { title: `Round ${relevantRound.roundNumber}: ${relevantRound.name}`, detail: relevantRound.status === 'pending' ? 'See what is coming and when this round opens.' : 'Review this round and its next action.', section: 'rounds' as EventSection }
+        ? { title: `Round ${relevantRound.roundNumber}: ${relevantRound.name}`, detail: relevantRoundGuidance?.detail || 'Review this round and its next action.', section: 'rounds' as EventSection }
       : !mySubmission && canSubmitNow
         ? { title: 'Prepare your submission', detail: 'Add your project details and links when you are ready.', section: 'submission' as EventSection }
         : mySubmission
@@ -1193,16 +1196,21 @@ export function PublicEventDetailPage({
             </div>
             <div className="participant-overview-main">
               <div className="participant-round-timeline" aria-label="Competition rounds">
-                {overviewRounds.length ? overviewRounds.map((round) => <div key={round.id} className="participant-round-step">
+                {overviewRounds.length ? overviewRounds.map((round) => { const guidance = participantRoundView(round, event.timezone, Boolean(myTeam), now.getTime()); return <div key={round.id} className="participant-round-step">
                   <span className="participant-round-step-number" aria-hidden="true">{round.roundNumber}</span>
                   <div>
                     <h3>Round {round.roundNumber}: {round.name}</h3>
                     <p>{round.format === 'mcq' ? 'MCQ test' : round.format === 'idea' ? 'Idea submission' : round.format === 'project' ? 'Project submission' : round.format === 'presentation' ? 'Presentation' : 'Judged round'}</p>
+                    <p>{guidance.window}</p>
+                    <p>{guidance.detail}</p>
+                    {round.format && round.format !== 'legacy' && (guidance.action === 'Open team'
+                      ? <button type="button" className="participant-round-link" onClick={() => openSection('team')}>Open team <ArrowRight size={14} aria-hidden="true" /></button>
+                      : <Link className="participant-round-link" to={`/events/${event.id}/rounds/${round.id}`}>{guidance.action} <ArrowRight size={14} aria-hidden="true" /></Link>)}
                   </div>
                   <span className={`participant-round-status participant-round-status-${round.status}`}>
-                    {round.status === 'pending' ? 'Not open yet' : round.status === 'open' ? 'Open' : round.status === 'judging' ? 'Under review' : 'Completed'}
+                    {guidance.status}
                   </span>
-                </div>) : <p className="participant-round-empty">The organiser has not announced any rounds yet.</p>}
+                </div>; }) : <p className="participant-round-empty">The organiser has not announced any rounds yet.</p>}
               </div>
               <div className="participant-overview-next">
                 <p className="participant-overview-eyebrow">Your next step</p>
@@ -1771,15 +1779,18 @@ export function PublicEventDetailPage({
           </div>
 
           <div id="event-section-panel-rounds" role="region" aria-labelledby="event-section-tab-rounds" hidden={selectedSection !== 'rounds'} className="participant-section-panel space-y-4">
-            {isHackathon && isRegistered && eventRounds.filter((round) => round.format && round.format !== 'legacy').map((round) => <Card key={round.id} className="p-5">
+            {isHackathon && isRegistered && eventRounds.filter((round) => round.format && round.format !== 'legacy').map((round) => { const guidance = participantRoundView(round, event.timezone, Boolean(myTeam), now.getTime()); return <Card key={round.id} className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-4"><div className="space-y-1">
                 <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Round {round.roundNumber} · {round.format?.replace('_', ' ')}</p>
                 <h2 className="text-lg font-semibold">{round.name}</h2>
                 <p className="text-sm text-slate-600">{round.description || (round.format === 'mcq' ? 'Complete the screening test when it opens.' : 'Review the task and submit your response.')}</p>
-                <p className="text-xs text-slate-500">{round.status === 'pending' ? 'Not open yet' : round.status === 'completed' ? 'Completed' : 'Open'}</p>
+                <p className="text-xs text-slate-500">{guidance.status} · {guidance.window}</p>
+                <p className="text-xs text-slate-500">{guidance.detail}</p>
               </div>
-              <Link to={`/events/${event.id}/rounds/${round.id}`} className={buttonStyles({ variant: 'outline', size: 'sm' })}>Open round</Link></div>
-            </Card>)}
+              {guidance.action === 'Open team'
+                ? <Button variant="outline" size="sm" onClick={() => openSection('team')}>Open team</Button>
+                : <Link to={`/events/${event.id}/rounds/${round.id}`} className={buttonStyles({ variant: 'outline', size: 'sm' })}>{guidance.action}</Link>}</div>
+            </Card>; })}
           </div>
 
           {/* Participant Evaluation Appointments (EVT-009 / Phase 4D) */}

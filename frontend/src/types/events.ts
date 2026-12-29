@@ -281,6 +281,7 @@ export interface EventRound {
   submissionCount?: number;
   criteriaCount?: number;
   advancementCount?: number;
+  mcqQuestionCount?: number;
 }
 
 export type AdvancementStatus = 'qualified' | 'eliminated' | 'disqualified';

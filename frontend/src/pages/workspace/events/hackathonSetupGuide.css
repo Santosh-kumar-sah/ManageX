@@ -1,0 +1,24 @@
+.mx-hackathon-guide { overflow: hidden; border: 1px solid #c8dfd1; border-radius: 1rem; background: #fff; box-shadow: 0 12px 32px rgba(22, 56, 37, .07); }
+.mx-hackathon-guide-head { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 1rem; padding: 1.4rem clamp(1rem, 3vw, 2rem); color: #f4fff6; background: linear-gradient(115deg, #113f31, #245f48); }
+.mx-hackathon-guide-kicker { color: #b8eac9; font-size: .7rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.mx-hackathon-guide-head h2 { margin-top: .3rem; font-size: clamp(1.35rem, 2.5vw, 1.85rem); font-weight: 750; letter-spacing: -.04em; }
+.mx-hackathon-guide-head p:last-child { margin-top: .4rem; color: #d9eee0; font-size: .85rem; }
+.mx-hackathon-guide-preview { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.6rem; padding: .55rem .8rem; border: 1px solid #a4d9ba; border-radius: .5rem; color: #f4fff6; font-size: .82rem; font-weight: 700; }
+.mx-hackathon-guide-preview:hover { background: rgba(255,255,255,.13); }
+.mx-hackathon-guide-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 0; padding: .5rem; }
+.mx-hackathon-guide-steps li { display: flex; align-items: start; gap: .7rem; min-width: 0; margin: .4rem; padding: 1rem; border: 1px solid #e0eae3; border-radius: .7rem; }
+.mx-hackathon-guide-index { display: grid; flex: 0 0 1.7rem; height: 1.7rem; place-items: center; border-radius: 50%; color: #4b6556; background: #edf3ee; font-size: .75rem; font-weight: 800; }
+.mx-hackathon-guide-index.is-done { color: #fff; background: #18744e; }
+.mx-hackathon-guide-steps li > div { min-width: 0; flex: 1; }
+.mx-hackathon-guide-steps strong { display: block; color: #193d2b; font-size: .87rem; }
+.mx-hackathon-guide-steps p { margin-top: .2rem; color: #52675a; font-size: .75rem; line-height: 1.45; }
+.mx-hackathon-guide-steps button, .mx-hackathon-guide-question-link { display: inline-flex; align-items: center; gap: .25rem; color: #0b6545; font-size: .78rem; font-weight: 750; }
+.mx-hackathon-guide-steps button { min-height: 2rem; }
+.mx-hackathon-guide-question-link { margin: .2rem 1.5rem 1rem; }
+.mx-hackathon-guide-note { padding: .75rem 1.5rem; border-top: 1px solid #e0eae3; color: #5b6d61; font-size: .72rem; }
+.mx-hackathon-guide button:focus-visible, .mx-hackathon-guide a:focus-visible { outline: 3px solid #19815b; outline-offset: 3px; }
+.mx-hackathon-guide-preview-body { display: grid; gap: .75rem; color: #365044; font-size: .88rem; }
+.mx-hackathon-guide-preview-body h3 { color: #163c2b; font-size: 1.3rem; font-weight: 750; }
+.mx-hackathon-guide-preview-body h4 { margin-top: .5rem; color: #163c2b; font-weight: 750; }
+.mx-hackathon-guide-preview-body ol { display: grid; gap: .35rem; padding-left: 1.3rem; list-style: decimal; }
+@media (max-width: 40rem) { .mx-hackathon-guide-steps li { flex-wrap: wrap; } .mx-hackathon-guide-steps button { margin-left: 2.4rem; } }
