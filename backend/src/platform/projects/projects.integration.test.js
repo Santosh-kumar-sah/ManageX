@@ -113,7 +113,7 @@ describe('Phase 8A — Projects Core & Membership Suite', () => {
       );
       // Give manager project_manager role
       const rRes1 = await client.query(
-        `SELECT id FROM roles WHERE slug = 'project_manager' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'project_manager\' AND organisation_id IS NULL'
       );
       if (rRes1.rows.length > 0) {
         await client.query(
@@ -130,7 +130,7 @@ describe('Phase 8A — Projects Core & Membership Suite', () => {
         [orgAId, memberUserId]
       );
       const rRes2 = await client.query(
-        `SELECT id FROM roles WHERE slug = 'organisation_member' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'organisation_member\' AND organisation_id IS NULL'
       );
       if (rRes2.rows.length > 0) {
         await client.query(

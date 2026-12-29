@@ -16,7 +16,6 @@ import {
   AIQuotaExceededError,
   AIServiceDisabledError,
 } from './openrouterClient.js';
-import { logger } from '../middleware/logger.js';
 
 /**
  * Retrieves or lazily initializes organisation AI settings under tenant context.

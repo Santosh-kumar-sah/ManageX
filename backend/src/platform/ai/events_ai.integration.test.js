@@ -273,9 +273,7 @@ describe('ManageX Events AI Foundation Integration Suite (managex_test)', () => 
   });
 
   it('3. User holding event.edit permission can generate judging rubrics with normalized scores', async () => {
-    let capturedBody = null;
-    const mockFetch = async (url, options) => {
-      capturedBody = JSON.parse(options.body);
+    const mockFetch = async () => {
       return {
         ok: true,
         status: 200,

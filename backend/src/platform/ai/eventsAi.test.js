@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   generateEventContentInputSchema,
   generateEventContentOutputSchema,
-  eventFaqItemSchema,
   generateJudgingRubricInputSchema,
   judgingCriterionSchema,
   generateJudgingRubricOutputSchema,
@@ -11,9 +10,7 @@ import {
 import {
   sanitizeText,
   buildEventContentPrompt,
-  EVENT_CONTENT_SYSTEM_PROMPT,
   buildJudgingRubricPrompt,
-  JUDGING_RUBRIC_SYSTEM_PROMPT,
 } from './eventsAiService.js';
 
 describe('ManageX Events & Hackathons AI Suite — Phase 03 (Task 3.1 Unit Tests)', () => {

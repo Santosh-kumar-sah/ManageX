@@ -23,7 +23,6 @@ import {
   createMeetingDecision,
   createMeetingActionItem,
   upsertMeetingNotes,
-  transitionMeetingStatus,
 } from './meetingService.js';
 import { ValidationError, NotFoundError } from '../common/errors.js';
 
@@ -363,25 +362,19 @@ describe('Phase 4 — Analytics, Export & Polish Suite (managex_test)', () => {
 
   it('8. Meeting Analytics reflects lifecycle transitions: cancelled/missed are not counted as completed', async () => {
     // Create second meeting in Org A and mark it completed
-    let completedMeetingId;
-    let cancelledMeetingId;
-
     await withTenantTransaction({ organisationId: orgAId, userId: organiserId }, async (client) => {
-      const res1 = await client.query(
+      await client.query(
         `INSERT INTO meetings (organisation_id, title, start_at, end_at, timezone, location_type, status, organiser_id, created_by_id)
          VALUES ($1, 'Completed Meeting', NOW() - INTERVAL '2 hour', NOW() - INTERVAL '1 hour', 'UTC', 'virtual', 'completed', $2, $2)
          RETURNING id`,
         [orgAId, organiserId]
       );
-      completedMeetingId = res1.rows[0].id;
-
-      const res2 = await client.query(
+      await client.query(
         `INSERT INTO meetings (organisation_id, title, start_at, end_at, timezone, location_type, status, organiser_id, created_by_id)
          VALUES ($1, 'Cancelled Meeting', NOW() + INTERVAL '3 day', NOW() + INTERVAL '3 day 1 hour', 'UTC', 'virtual', 'cancelled', $2, $2)
          RETURNING id`,
         [orgAId, organiserId]
       );
-      cancelledMeetingId = res2.rows[0].id;
     });
 
     const analytics = await getMeetingAnalytics(orgAId, organiserId, ['meeting.view']);

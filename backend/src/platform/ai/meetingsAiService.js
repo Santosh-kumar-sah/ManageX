@@ -306,7 +306,7 @@ export async function summarizeMeetingNotes({
 
     // 1.3 Fetch meeting metadata (title, description)
     const meetDetailRes = await client.query(
-      `SELECT title, description FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT title, description FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
     if (meetDetailRes.rows.length > 0) {
@@ -316,7 +316,7 @@ export async function summarizeMeetingNotes({
 
     // 1.4 Fetch meeting notes
     const notesRes = await client.query(
-      `SELECT content FROM meeting_notes WHERE meeting_id = $1 AND organisation_id = $2`,
+      'SELECT content FROM meeting_notes WHERE meeting_id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
     if (notesRes.rows.length > 0 && notesRes.rows[0].content) {
@@ -325,13 +325,13 @@ export async function summarizeMeetingNotes({
 
     // 1.5 Fetch structured MOM: discussion points & decisions
     const discRes = await client.query(
-      `SELECT title, body FROM meeting_discussion_points WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC`,
+      'SELECT title, body FROM meeting_discussion_points WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC',
       [meetingId, organisationId]
     );
     discussionPoints = discRes.rows;
 
     const decRes = await client.query(
-      `SELECT title, details FROM meeting_decisions WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC`,
+      'SELECT title, details FROM meeting_decisions WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC',
       [meetingId, organisationId]
     );
     decisions = decRes.rows;
@@ -691,7 +691,7 @@ export async function extractMeetingActionItems({
 
     // 1.4 Fetch meeting metadata (title, description)
     const meetDetailRes = await client.query(
-      `SELECT title, description FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT title, description FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
     if (meetDetailRes.rows.length > 0) {
@@ -701,7 +701,7 @@ export async function extractMeetingActionItems({
 
     // 1.5 Fetch meeting notes
     const notesRes = await client.query(
-      `SELECT content FROM meeting_notes WHERE meeting_id = $1 AND organisation_id = $2`,
+      'SELECT content FROM meeting_notes WHERE meeting_id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
     if (notesRes.rows.length > 0 && notesRes.rows[0].content) {
@@ -710,13 +710,13 @@ export async function extractMeetingActionItems({
 
     // 1.6 Fetch structured MOM: discussion points & decisions
     const discRes = await client.query(
-      `SELECT title, body FROM meeting_discussion_points WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC`,
+      'SELECT title, body FROM meeting_discussion_points WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC',
       [meetingId, organisationId]
     );
     discussionPoints = discRes.rows;
 
     const decRes = await client.query(
-      `SELECT title, details FROM meeting_decisions WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC`,
+      'SELECT title, details FROM meeting_decisions WHERE meeting_id = $1 AND organisation_id = $2 ORDER BY order_index ASC',
       [meetingId, organisationId]
     );
     decisions = decRes.rows;

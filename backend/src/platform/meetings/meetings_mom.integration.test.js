@@ -45,7 +45,6 @@ describe('Structured Minutes of Meeting (MOM) Enhancement Suite (managex_test)',
 
   let activeMeetingId;
   let cancelledMeetingId;
-  let orgBMeetingId;
 
   let createdPoint1Id;
   let createdPoint2Id;
@@ -165,45 +164,45 @@ describe('Structured Minutes of Meeting (MOM) Enhancement Suite (managex_test)',
 
       // Map roles to memberships
       const memOrg = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [orgAId, organiserUserId]
       );
       if (orgRole.rows.length > 0 && memOrg.rows.length > 0) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
           [orgAId, memOrg.rows[0].id, orgRole.rows[0].id]
         );
       }
 
       const memAdmin = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [orgAId, notesAdminUserId]
       );
       if (adminRole.rows.length > 0 && memAdmin.rows.length > 0) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
           [orgAId, memAdmin.rows[0].id, adminRole.rows[0].id]
         );
       }
 
       const memAtt = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [orgAId, attendeeMemberUserId]
       );
       if (partRole.rows.length > 0 && memAtt.rows.length > 0) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
           [orgAId, memAtt.rows[0].id, partRole.rows[0].id]
         );
       }
 
       const memView = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [orgAId, viewerUserId]
       );
       if (viewRole.rows.length > 0 && memView.rows.length > 0) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
           [orgAId, memView.rows[0].id, viewRole.rows[0].id]
         );
       }
@@ -263,7 +262,7 @@ describe('Structured Minutes of Meeting (MOM) Enhancement Suite (managex_test)',
         timezone: 'UTC',
         visibility: 'organisation',
       });
-    orgBMeetingId = orgBMeetRes.body.data.meeting.id;
+    assert.equal(orgBMeetRes.status, 201);
   });
 
   // ===========================================================================
@@ -624,7 +623,7 @@ describe('Structured Minutes of Meeting (MOM) Enhancement Suite (managex_test)',
       { userId: orgBUserId, organisationId: orgBId, isPlatformAdmin: false },
       async (client) => {
         const res = await client.query(
-          `SELECT * FROM meeting_discussion_points WHERE organisation_id = $1`,
+          'SELECT * FROM meeting_discussion_points WHERE organisation_id = $1',
           [orgAId]
         );
         return res.rows;

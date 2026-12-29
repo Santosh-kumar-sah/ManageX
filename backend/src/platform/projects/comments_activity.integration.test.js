@@ -133,28 +133,28 @@ describe('Phase 8C — Comments, Activity Timeline & Projects Acceptance Suite',
       );
 
       const roleRes = await client.query(
-        `SELECT id, slug FROM roles WHERE slug IN ('organisation_admin', 'organisation_member') AND organisation_id IS NULL`
+        'SELECT id, slug FROM roles WHERE slug IN (\'organisation_admin\', \'organisation_member\') AND organisation_id IS NULL'
       );
       const adminRoleId = roleRes.rows.find((r) => r.slug === 'organisation_admin')?.id;
       const orgMemberRoleId = roleRes.rows.find((r) => r.slug === 'organisation_member')?.id;
 
       if (adminRoleId) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m1.rows[0].id, adminRoleId]
         );
       }
       if (orgMemberRoleId) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m2.rows[0].id, orgMemberRoleId]
         );
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m3.rows[0].id, orgMemberRoleId]
         );
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m4.rows[0].id, orgMemberRoleId]
         );
       }
@@ -505,20 +505,20 @@ describe('Phase 8C — Comments, Activity Timeline & Projects Acceptance Suite',
     try {
       // 1. Set tenant context to Org B
       await client.query('BEGIN');
-      await client.query(`SELECT set_config('app.current_organisation_id', $1, true)`, [orgBId]);
-      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [orgBUserId]);
-      await client.query(`SELECT set_config('app.current_is_platform_admin', 'false', true)`);
+      await client.query('SELECT set_config(\'app.current_organisation_id\', $1, true)', [orgBId]);
+      await client.query('SELECT set_config(\'app.current_user_id\', $1, true)', [orgBUserId]);
+      await client.query('SELECT set_config(\'app.current_is_platform_admin\', \'false\', true)');
 
       // 2. Query Org A comments under RLS
       const commentsRes = await client.query(
-        `SELECT * FROM task_comments WHERE task_id = $1`,
+        'SELECT * FROM task_comments WHERE task_id = $1',
         [testTaskId]
       );
       assert.equal(commentsRes.rows.length, 0, 'RLS must hide Org A comments from Org B');
 
       // 3. Query Org A activity under RLS
       const activityRes = await client.query(
-        `SELECT * FROM project_activity WHERE project_id = $1`,
+        'SELECT * FROM project_activity WHERE project_id = $1',
         [testProjectId]
       );
       assert.equal(activityRes.rows.length, 0, 'RLS must hide Org A activity from Org B');
@@ -536,8 +536,8 @@ describe('Phase 8C — Comments, Activity Timeline & Projects Acceptance Suite',
     try {
       await client.query('BEGIN');
       // Setting tenant context to Org B
-      await client.query(`SELECT set_config('app.current_organisation_id', $1, true)`, [orgBId]);
-      await client.query(`SELECT set_config('app.current_user_id', $1, true)`, [orgBUserId]);
+      await client.query('SELECT set_config(\'app.current_organisation_id\', $1, true)', [orgBId]);
+      await client.query('SELECT set_config(\'app.current_user_id\', $1, true)', [orgBUserId]);
 
       // Attempt inserting comment referencing Org A's task into Org B
       let errorOccurred = false;

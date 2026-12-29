@@ -196,7 +196,7 @@ export async function updateAccountStatus({
     async (client) => {
       // Fetch existing user record
       const userRes = await client.query(
-        `SELECT id, email, full_name, status, is_platform_admin, platform_role FROM users WHERE id = $1 FOR UPDATE`,
+        'SELECT id, email, full_name, status, is_platform_admin, platform_role FROM users WHERE id = $1 FOR UPDATE',
         [userId]
       );
 
@@ -209,7 +209,7 @@ export async function updateAccountStatus({
 
       // Update user status
       await client.query(
-        `UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2`,
+        'UPDATE users SET status = $1, updated_at = NOW() WHERE id = $2',
         [status, userId]
       );
 
@@ -423,7 +423,7 @@ export async function updateOrganisationStatus({
     { userId: actorId, isPlatformAdmin: true },
     async (client) => {
       const orgRes = await client.query(
-        `SELECT id, name, slug, status FROM organisations WHERE id = $1 FOR UPDATE`,
+        'SELECT id, name, slug, status FROM organisations WHERE id = $1 FOR UPDATE',
         [orgId]
       );
 
@@ -435,7 +435,7 @@ export async function updateOrganisationStatus({
       const previousStatus = org.status;
 
       await client.query(
-        `UPDATE organisations SET status = $1, updated_at = NOW() WHERE id = $2`,
+        'UPDATE organisations SET status = $1, updated_at = NOW() WHERE id = $2',
         [status, orgId]
       );
 
@@ -527,7 +527,7 @@ export async function updatePlatformModuleAvailability({
     { userId: actorId, isPlatformAdmin: true },
     async (client) => {
       const modRes = await client.query(
-        `SELECT id, slug, name, description, is_platform_available FROM modules WHERE slug = $1 FOR UPDATE`,
+        'SELECT id, slug, name, description, is_platform_available FROM modules WHERE slug = $1 FOR UPDATE',
         [slug]
       );
 
@@ -540,7 +540,7 @@ export async function updatePlatformModuleAvailability({
 
       // Update module platform availability
       await client.query(
-        `UPDATE modules SET is_platform_available = $1 WHERE slug = $2`,
+        'UPDATE modules SET is_platform_available = $1 WHERE slug = $2',
         [isAvailable, slug]
       );
 

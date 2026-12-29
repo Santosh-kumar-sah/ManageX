@@ -1,6 +1,5 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { z } from 'zod';
 import { executeAiCompletion } from './aiService.js';
 import { ValidationError } from '../common/errors.js';
 

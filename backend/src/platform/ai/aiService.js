@@ -13,10 +13,9 @@
  */
 
 import { env } from '../../config/env.js';
-import { ValidationError, AppError } from '../common/errors.js';
+import { ValidationError } from '../common/errors.js';
 import {
   generateStructuredCompletion,
-  AIProviderError,
 } from './openrouterClient.js';
 import {
   checkOrganisationAiQuota,

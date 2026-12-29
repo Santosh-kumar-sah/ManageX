@@ -25,7 +25,6 @@ import {
   AppError,
   AuthorizationError,
   ValidationError,
-  NotFoundError,
 } from '../common/errors.js';
 
 export const GOOGLE_AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';

@@ -9,7 +9,7 @@
  * 5. Direct PostgreSQL RLS isolation & tenant-aware foreign key enforcement under restricted `managex_app` role.
  */
 
-import { describe, it, before, after } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import { app } from '../../app.js';
@@ -46,8 +46,6 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
   let meeting1Id;
   let meeting2Id;
   let attendeesOnlyMeetingId;
-  let agenda1Id;
-  let agenda2Id;
   let meeting2AgendaId;
   let actionItemId;
   let memberMembershipId;
@@ -151,7 +149,7 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
 
       if (!memberMembershipId) {
         const r = await client.query(
-          `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+          'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
           [orgAId, memberUserId]
         );
         memberMembershipId = r.rows[0].id;
@@ -159,7 +157,7 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
 
       if (!organiserMembershipId) {
         const r = await client.query(
-          `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+          'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
           [orgAId, organiserUserId]
         );
         organiserMembershipId = r.rows[0].id;
@@ -167,7 +165,7 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
 
       // Grant meeting_organiser role to organiserUserId
       const roleOrgRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'meeting_organiser' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'meeting_organiser\' AND organisation_id IS NULL'
       );
       if (roleOrgRes.rows.length > 0) {
         await client.query(
@@ -180,10 +178,10 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
 
       // Grant meeting_admin (which possesses meeting.notes.read and meeting.notes.manage) to notesViewerUserId
       const adminRoleRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'meeting_admin' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'meeting_admin\' AND organisation_id IS NULL'
       );
       const nvMem = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [orgAId, notesViewerUserId]
       );
       if (adminRoleRes.rows.length > 0 && nvMem.rows.length > 0) {
@@ -197,12 +195,12 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
 
       // Grant organisation_member role to ordinary memberUserId & nonAttendeeUserId
       const memberRoleRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'organisation_member' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'organisation_member\' AND organisation_id IS NULL'
       );
       if (memberRoleRes.rows.length > 0) {
         for (const uid of [memberUserId, nonAttendeeUserId]) {
           const mRes = await client.query(
-            `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+            'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
             [orgAId, uid]
           );
           await client.query(
@@ -275,7 +273,6 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
       .send({ title: 'Review Backlog', durationMinutes: 30 });
 
     assert.equal(a1Res.status, 201);
-    agenda1Id = a1Res.body.data.agendaItem.id;
 
     // Add Agenda item 2
     const a2Res = await request(app)
@@ -285,7 +282,6 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
       .send({ title: 'Commit to Sprint Goals', durationMinutes: 45 });
 
     assert.equal(a2Res.status, 201);
-    agenda2Id = a2Res.body.data.agendaItem.id;
   });
 
   it('3. Journey 2: Validation edge cases are rejected with 422 (date order, invalid IANA timezone, non-member)', async () => {
@@ -667,7 +663,7 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
     // Suspend memberUserId in Org A
     await withSystemTransaction(async (client) => {
       await client.query(
-        `UPDATE organisation_memberships SET status = 'suspended' WHERE id = $1`,
+        'UPDATE organisation_memberships SET status = \'suspended\' WHERE id = $1',
         [memberMembershipId]
       );
     });
@@ -680,7 +676,7 @@ describe('Phase 7C — Meetings Integration, Access Regression & E2E Acceptance 
     // Restore member status
     await withSystemTransaction(async (client) => {
       await client.query(
-        `UPDATE organisation_memberships SET status = 'active' WHERE id = $1`,
+        'UPDATE organisation_memberships SET status = \'active\' WHERE id = $1',
         [memberMembershipId]
       );
     });

@@ -34,11 +34,9 @@ describe('ManageX Authenticated Join Gateway (Phase 1B.5: Section 10.2)', () => 
   let memberUserId;
   let nonAttendeeUserId;
 
-  let adminCookie = '';
   let memberCookie = '';
   let nonAttendeeCookie = '';
   let csrfCookie = '';
-  let csrfToken = '';
 
   before(async () => {
     await withSystemTransaction(async (client) => {
@@ -127,8 +125,7 @@ describe('ManageX Authenticated Join Gateway (Phase 1B.5: Section 10.2)', () => 
     });
 
     // Sessions
-    const adminSession = await createSession({ userId: adminUserId });
-    adminCookie = `${SESSION_COOKIE_NAME}=${adminSession.rawToken}`;
+    await createSession({ userId: adminUserId });
 
     const memberSession = await createSession({ userId: memberUserId });
     memberCookie = `${SESSION_COOKIE_NAME}=${memberSession.rawToken}`;
@@ -142,7 +139,6 @@ describe('ManageX Authenticated Join Gateway (Phase 1B.5: Section 10.2)', () => 
     const csrfRaw = setCookies.find((c) => c.startsWith(`${CSRF_COOKIE_NAME}=`));
     if (csrfRaw) {
       csrfCookie = csrfRaw.split(';')[0];
-      csrfToken = csrfCookie.replace(`${CSRF_COOKIE_NAME}=`, '');
     }
   });
 

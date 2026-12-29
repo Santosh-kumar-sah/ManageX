@@ -3,20 +3,15 @@ import assert from 'node:assert/strict';
 import {
   generateAgendaInputSchema,
   generateAgendaOutputSchema,
-  suggestedAgendaItemSchema,
   summarizeNotesInputSchema,
   summarizeNotesOutputSchema,
   extractActionItemsInputSchema,
   extractActionItemsOutputSchema,
-  extractedCandidateActionItemSchema,
 } from './schemas/meetingsAiSchemas.js';
 import {
   buildAgendaUserPrompt,
-  AGENDA_SYSTEM_PROMPT,
   buildNotesSummarizerPrompt,
-  NOTES_SUMMARIZER_SYSTEM_PROMPT,
   buildActionItemsExtractorPrompt,
-  ACTION_ITEMS_EXTRACTOR_SYSTEM_PROMPT,
   matchAssigneeCandidate,
 } from './meetingsAiService.js';
 

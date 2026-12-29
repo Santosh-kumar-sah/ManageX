@@ -356,7 +356,7 @@ export async function getMeetingById(organisationId, meetingId, viewerUserId, vi
       if (!isOrganiser && !hasAdminPerm) {
         // Check if viewer is an attendee
         const attRes = await client.query(
-          `SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND user_id = $2`,
+          'SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND user_id = $2',
           [meetingId, viewerUserId]
         );
         if (attRes.rows.length === 0) {
@@ -410,7 +410,7 @@ export async function getMeetingJoinUrl(organisationId, meetingId, viewerUserId,
 
       if (!isOrganiser && !hasAdminPerm) {
         const attRes = await client.query(
-          `SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND user_id = $2`,
+          'SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND user_id = $2',
           [meetingId, viewerUserId]
         );
         if (attRes.rows.length === 0) {
@@ -528,9 +528,9 @@ export async function listMeetings(organisationId, query = {}, viewerUserId, vie
     }
 
     if (timeframe === 'upcoming') {
-      conditions.push(`m.start_at >= NOW()`);
+      conditions.push('m.start_at >= NOW()');
     } else if (timeframe === 'past') {
-      conditions.push(`m.end_at < NOW()`);
+      conditions.push('m.end_at < NOW()');
     }
 
     if (from) {
@@ -621,7 +621,7 @@ export async function updateMeeting(
   const meetingRow = await withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Lock meeting row
     const lockRes = await client.query(
-      `SELECT * FROM meetings WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
+      'SELECT * FROM meetings WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
       [meetingId, organisationId]
     );
 
@@ -661,7 +661,7 @@ export async function updateMeeting(
     // Organiser verification if changed
     if (updates.organiserId && updates.organiserId !== currentMeeting.organiser_id) {
       const orgMemberRes = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2 AND status = 'active'`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2 AND status = \'active\'',
         [organisationId, updates.organiserId]
       );
       if (orgMemberRes.rows.length === 0) {
@@ -805,7 +805,7 @@ export async function transitionMeetingStatus(
   const meetingRow = await withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Lock meeting row
     const lockRes = await client.query(
-      `SELECT * FROM meetings WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
+      'SELECT * FROM meetings WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
       [meetingId, organisationId]
     );
 
@@ -978,7 +978,7 @@ export async function addMeetingAttendee(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify meeting exists in organisation
     const meetRes = await client.query(
-      `SELECT id, status FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id, status FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
 
@@ -1009,7 +1009,7 @@ export async function addMeetingAttendee(
 
       // Check duplicate
       const dupRes = await client.query(
-        `SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND user_id = $2`,
+        'SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND user_id = $2',
         [meetingId, userId]
       );
       if (dupRes.rows.length > 0) {
@@ -1021,7 +1021,7 @@ export async function addMeetingAttendee(
       // External attendee: valid email
       const cleanEmail = externalEmail.trim().toLowerCase();
       const dupRes = await client.query(
-        `SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND external_email = $2`,
+        'SELECT id FROM meeting_attendees WHERE meeting_id = $1 AND external_email = $2',
         [meetingId, cleanEmail]
       );
       if (dupRes.rows.length > 0) {
@@ -1114,7 +1114,7 @@ export async function removeMeetingAttendee(
       );
     }
 
-    await client.query(`DELETE FROM meeting_attendees WHERE id = $1`, [attendeeId]);
+    await client.query('DELETE FROM meeting_attendees WHERE id = $1', [attendeeId]);
 
     await recordAuditEvent({
       organisationId,
@@ -1239,7 +1239,7 @@ export async function createMeetingAgendaItem(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // Verify meeting exists in organisation
     const meetRes = await client.query(
-      `SELECT id, status FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id, status FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
 
@@ -1255,7 +1255,7 @@ export async function createMeetingAgendaItem(
     let effectiveOrder = orderIndex;
     if (effectiveOrder === undefined || effectiveOrder === null) {
       const maxRes = await client.query(
-        `SELECT COALESCE(MAX(order_index), -1) + 1 AS next_order FROM meeting_agenda_items WHERE meeting_id = $1`,
+        'SELECT COALESCE(MAX(order_index), -1) + 1 AS next_order FROM meeting_agenda_items WHERE meeting_id = $1',
         [meetingId]
       );
       effectiveOrder = maxRes.rows[0].next_order;
@@ -1396,7 +1396,7 @@ export async function deleteMeetingAgendaItem(
       throw new ConflictError('Cannot delete agenda items from a completed or cancelled meeting.', 'MEETING_TERMINAL_STATE');
     }
 
-    await client.query(`DELETE FROM meeting_agenda_items WHERE id = $1`, [itemId]);
+    await client.query('DELETE FROM meeting_agenda_items WHERE id = $1', [itemId]);
 
     await recordAuditEvent({
       organisationId,
@@ -1427,7 +1427,7 @@ export async function reorderMeetingAgenda(
 
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const meetRes = await client.query(
-      `SELECT id, status FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id, status FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
 
@@ -1522,7 +1522,7 @@ export async function assertMeetingNotesAccess(
   { ipAddress, userAgent } = {}
 ) {
   const meetRes = await client.query(
-    `SELECT organiser_id, status FROM meetings WHERE id = $1 AND organisation_id = $2`,
+    'SELECT organiser_id, status FROM meetings WHERE id = $1 AND organisation_id = $2',
     [meetingId, organisationId]
   );
 
@@ -1712,7 +1712,7 @@ export async function upsertMeetingNotes(
     });
 
     const userRes = await client.query(
-      `SELECT full_name, email FROM users WHERE id = $1`,
+      'SELECT full_name, email FROM users WHERE id = $1',
       [res.rows[0].created_by_id]
     );
     const author = userRes.rows[0] || {};
@@ -1809,7 +1809,7 @@ export async function createMeetingDiscussionPoint(
     });
 
     const authorRes = await client.query(
-      `SELECT full_name, email FROM users WHERE id = $1`,
+      'SELECT full_name, email FROM users WHERE id = $1',
       [actorUserId]
     );
     const author = authorRes.rows[0] || {};
@@ -1887,7 +1887,7 @@ export async function updateMeetingDiscussionPoint(
     });
 
     const userRes = await client.query(
-      `SELECT full_name, email FROM users WHERE id = $1`,
+      'SELECT full_name, email FROM users WHERE id = $1',
       [res.rows[0].created_by_id]
     );
     const author = userRes.rows[0] || {};
@@ -2067,7 +2067,7 @@ export async function createMeetingDecision(
     });
 
     const authorRes = await client.query(
-      `SELECT full_name, email FROM users WHERE id = $1`,
+      'SELECT full_name, email FROM users WHERE id = $1',
       [actorUserId]
     );
     const author = authorRes.rows[0] || {};
@@ -2145,7 +2145,7 @@ export async function updateMeetingDecision(
     });
 
     const userRes = await client.query(
-      `SELECT full_name, email FROM users WHERE id = $1`,
+      'SELECT full_name, email FROM users WHERE id = $1',
       [res.rows[0].created_by_id]
     );
     const author = userRes.rows[0] || {};
@@ -2273,7 +2273,7 @@ export async function createMeetingActionItem(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Verify meeting exists and lock
     const meetRes = await client.query(
-      `SELECT organiser_id, status FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT organiser_id, status FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
 
@@ -2300,7 +2300,7 @@ export async function createMeetingActionItem(
 
     // 2. Validate assignee is active org member (MTG-006)
     const memberRes = await client.query(
-      `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2 AND status = 'active'`,
+      'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2 AND status = \'active\'',
       [organisationId, assigneeId]
     );
 
@@ -2314,7 +2314,7 @@ export async function createMeetingActionItem(
     // 3. Validate agendaItemId belongs to same meeting and org if specified
     if (agendaItemId) {
       const agendaRes = await client.query(
-        `SELECT id FROM meeting_agenda_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3`,
+        'SELECT id FROM meeting_agenda_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3',
         [agendaItemId, meetingId, organisationId]
       );
 
@@ -2329,7 +2329,7 @@ export async function createMeetingActionItem(
     // 4. Validate decisionId belongs to same meeting and org if specified (Phase 2, Roadmap §6.2)
     if (decisionId) {
       const decisionRes = await client.query(
-        `SELECT id FROM meeting_decisions WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3`,
+        'SELECT id FROM meeting_decisions WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3',
         [decisionId, meetingId, organisationId]
       );
 
@@ -2426,7 +2426,7 @@ export async function updateMeetingActionItem(
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     // 1. Fetch meeting
     const meetRes = await client.query(
-      `SELECT organiser_id, status FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT organiser_id, status FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
 
@@ -2438,7 +2438,7 @@ export async function updateMeetingActionItem(
 
     // 2. Lock action item
     const itemRes = await client.query(
-      `SELECT * FROM meeting_action_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM meeting_action_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3 FOR UPDATE',
       [actionItemId, meetingId, organisationId]
     );
 
@@ -2507,7 +2507,7 @@ export async function updateMeetingActionItem(
     let nextAssigneeId = actionItem.assignee_id;
     if (updates.assigneeId && updates.assigneeId !== actionItem.assignee_id) {
       const memberRes = await client.query(
-        `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2 AND status = 'active'`,
+        'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2 AND status = \'active\'',
         [organisationId, updates.assigneeId]
       );
       if (memberRes.rows.length === 0) {
@@ -2521,7 +2521,7 @@ export async function updateMeetingActionItem(
     if (updates.agendaItemId !== undefined && updates.agendaItemId !== actionItem.agenda_item_id) {
       if (updates.agendaItemId) {
         const agendaRes = await client.query(
-          `SELECT id FROM meeting_agenda_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3`,
+          'SELECT id FROM meeting_agenda_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3',
           [updates.agendaItemId, meetingId, organisationId]
         );
         if (agendaRes.rows.length === 0) {
@@ -2538,7 +2538,7 @@ export async function updateMeetingActionItem(
     if (updates.decisionId !== undefined && updates.decisionId !== actionItem.decision_id) {
       if (updates.decisionId) {
         const decRes = await client.query(
-          `SELECT id FROM meeting_decisions WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3`,
+          'SELECT id FROM meeting_decisions WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3',
           [updates.decisionId, meetingId, organisationId]
         );
         if (decRes.rows.length === 0) {
@@ -2612,7 +2612,7 @@ export async function deleteMeetingActionItem(
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
     const meetRes = await client.query(
-      `SELECT organiser_id FROM meetings WHERE id = $1 AND organisation_id = $2`,
+      'SELECT organiser_id FROM meetings WHERE id = $1 AND organisation_id = $2',
       [meetingId, organisationId]
     );
 
@@ -2632,7 +2632,7 @@ export async function deleteMeetingActionItem(
     }
 
     const delRes = await client.query(
-      `DELETE FROM meeting_action_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3 RETURNING id`,
+      'DELETE FROM meeting_action_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3 RETURNING id',
       [actionItemId, meetingId, organisationId]
     );
 
@@ -2721,11 +2721,11 @@ export async function listOrganisationActionItems(
     }
 
     if (timeframe === 'overdue') {
-      conditions.push(`a.due_date < CURRENT_DATE AND a.status NOT IN ('done', 'cancelled')`);
+      conditions.push('a.due_date < CURRENT_DATE AND a.status NOT IN (\'done\', \'cancelled\')');
     } else if (timeframe === 'due_soon') {
-      conditions.push(`a.due_date >= CURRENT_DATE AND a.due_date <= CURRENT_DATE + INTERVAL '7 days' AND a.status NOT IN ('done', 'cancelled')`);
+      conditions.push('a.due_date >= CURRENT_DATE AND a.due_date <= CURRENT_DATE + INTERVAL \'7 days\' AND a.status NOT IN (\'done\', \'cancelled\')');
     } else if (timeframe === 'completed') {
-      conditions.push(`a.status = 'done'`);
+      conditions.push('a.status = \'done\'');
     }
 
     const whereClause = conditions.join(' AND ');
@@ -2816,7 +2816,7 @@ export async function promoteMeetingActionItemToProjectTask(
 
     // 3. Verify destination project exists and belongs to organisation
     const projRes = await client.query(
-      `SELECT id, name, status FROM projects WHERE id = $1 AND organisation_id = $2`,
+      'SELECT id, name, status FROM projects WHERE id = $1 AND organisation_id = $2',
       [destinationProjectId, organisationId]
     );
     if (projRes.rows.length === 0) {
@@ -2828,7 +2828,7 @@ export async function promoteMeetingActionItemToProjectTask(
 
     // 4. Lock action item
     const itemRes = await client.query(
-      `SELECT * FROM meeting_action_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3 FOR UPDATE`,
+      'SELECT * FROM meeting_action_items WHERE id = $1 AND meeting_id = $2 AND organisation_id = $3 FOR UPDATE',
       [actionItemId, meetingId, organisationId]
     );
     if (itemRes.rows.length === 0) {
@@ -2839,7 +2839,7 @@ export async function promoteMeetingActionItemToProjectTask(
     // Idempotent retry: if already promoted to this project, return existing
     if (actionItem.project_task_id) {
       const existingTaskRes = await client.query(
-        `SELECT id, project_id, title, status FROM tasks WHERE id = $1 AND organisation_id = $2`,
+        'SELECT id, project_id, title, status FROM tasks WHERE id = $1 AND organisation_id = $2',
         [actionItem.project_task_id, organisationId]
       );
       if (existingTaskRes.rows.length > 0) {
@@ -2888,7 +2888,7 @@ export async function promoteMeetingActionItemToProjectTask(
 
     // 7. Link createdTask.id back to meeting_action_items
     await client.query(
-      `UPDATE meeting_action_items SET project_task_id = $1, updated_at = NOW() WHERE id = $2 AND organisation_id = $3`,
+      'UPDATE meeting_action_items SET project_task_id = $1, updated_at = NOW() WHERE id = $2 AND organisation_id = $3',
       [createdTask.id, actionItemId, organisationId]
     );
 
@@ -2966,10 +2966,10 @@ export async function sendMeetingInvitations(
     const params = [meetingId, organisationId];
 
     if (Array.isArray(attendeeIds) && attendeeIds.length > 0) {
-      query += ` AND a.id = ANY($3::uuid[])`;
+      query += ' AND a.id = ANY($3::uuid[])';
       params.push(attendeeIds);
     } else {
-      query += ` AND a.rsvp_status = 'pending'`;
+      query += ' AND a.rsvp_status = \'pending\'';
     }
 
     const attRes = await client.query(query, params);
@@ -3031,7 +3031,7 @@ export async function sendMeetingInvitations(
 export async function getMeetingAnalytics(
   organisationId,
   actorUserId,
-  actorPermissions = [],
+  _actorPermissions = [],
   { timeframe = 'all' } = {}
 ) {
   return withTenantTransaction({ organisationId, userId: actorUserId }, async (client) => {
@@ -3044,11 +3044,11 @@ export async function getMeetingAnalytics(
     const timeParams = [organisationId];
 
     if (timeframe === '30d') {
-      meetingOccurrenceFilterSql = ` AND m.start_at >= NOW() - INTERVAL '30 days' AND m.start_at <= NOW()`;
-      velocityFilterSql = ` AND created_at >= NOW() - INTERVAL '30 days' AND created_at <= NOW()`;
+      meetingOccurrenceFilterSql = ' AND m.start_at >= NOW() - INTERVAL \'30 days\' AND m.start_at <= NOW()';
+      velocityFilterSql = ' AND created_at >= NOW() - INTERVAL \'30 days\' AND created_at <= NOW()';
     } else if (timeframe === '90d') {
-      meetingOccurrenceFilterSql = ` AND m.start_at >= NOW() - INTERVAL '90 days' AND m.start_at <= NOW()`;
-      velocityFilterSql = ` AND created_at >= NOW() - INTERVAL '90 days' AND created_at <= NOW()`;
+      meetingOccurrenceFilterSql = ' AND m.start_at >= NOW() - INTERVAL \'90 days\' AND m.start_at <= NOW()';
+      velocityFilterSql = ' AND created_at >= NOW() - INTERVAL \'90 days\' AND created_at <= NOW()';
     }
 
     // 1. Meeting completion and status metrics (occurrence-scoped)

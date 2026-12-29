@@ -233,7 +233,7 @@ export async function createProject(
     async (client) => {
       // 1. Verify owner is an active member in this organisation (PRJ-001)
       const ownerRes = await client.query(
-        `SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [organisationId, ownerId]
       );
 
@@ -291,7 +291,7 @@ export async function createProject(
           const role = PROJECT_MEMBER_ROLES.includes(m.role) ? m.role : 'member';
 
           const memCheck = await client.query(
-            `SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+            'SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
             [organisationId, m.userId]
           );
 
@@ -626,7 +626,7 @@ export async function updateProject(
       // Owner update with eligible replacement and atomicity (PRJ-001)
       if (ownerId !== undefined && ownerId !== current.owner_id) {
         const ownerCheck = await client.query(
-          `SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+          'SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
           [organisationId, ownerId]
         );
 
@@ -653,7 +653,7 @@ export async function updateProject(
         return getProjectById(organisationId, projectId, actorUserId);
       }
 
-      updates.push(`updated_at = NOW()`);
+      updates.push('updated_at = NOW()');
 
       const updateQuery = `
         UPDATE projects
@@ -689,7 +689,7 @@ export async function updateProject(
         entityType: 'project',
         entityId: projectId,
         action: 'project_updated',
-        summary: `Project details updated.`,
+        summary: 'Project details updated.',
         metadata: {
           name: updated.name,
           priority: updated.priority,
@@ -721,7 +721,7 @@ export async function transitionProjectStatus(
     async (client) => {
       // Row-level lock to guard concurrent status transitions
       const checkRes = await client.query(
-        `SELECT * FROM projects WHERE id = $1 AND organisation_id = $2 FOR UPDATE`,
+        'SELECT * FROM projects WHERE id = $1 AND organisation_id = $2 FOR UPDATE',
         [projectId, organisationId]
       );
 
@@ -750,7 +750,7 @@ export async function transitionProjectStatus(
       // Assert write permission
       await assertProjectAccess(client, organisationId, projectId, actorUserId, 'write');
 
-      const updateRes = await client.query(
+      await client.query(
         `
         UPDATE projects
         SET status = $1, updated_at = NOW()
@@ -759,8 +759,6 @@ export async function transitionProjectStatus(
       `,
         [targetStatus, projectId, organisationId]
       );
-
-      const updated = updateRes.rows[0];
 
       await recordAuditEvent({
         organisationId,
@@ -848,7 +846,7 @@ export async function addProjectMember(
 
       // 1. Verify user is active in this organisation (PRJ-001)
       const userCheck = await client.query(
-        `SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+        'SELECT id, status FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
         [organisationId, userId]
       );
 
@@ -858,7 +856,7 @@ export async function addProjectMember(
 
       // 2. Check for duplicate membership
       const dupCheck = await client.query(
-        `SELECT id FROM project_members WHERE project_id = $1 AND user_id = $2`,
+        'SELECT id FROM project_members WHERE project_id = $1 AND user_id = $2',
         [projectId, userId]
       );
 
@@ -1090,7 +1088,7 @@ export async function removeProjectMember(
         entityType: 'project_member',
         entityId: deleteRes.rows[0].id,
         action: 'member_removed',
-        summary: `Removed a team member from the project.`,
+        summary: 'Removed a team member from the project.',
         metadata: {
           memberUserId,
         },
@@ -1126,7 +1124,7 @@ async function fetchFullTask(client, organisationId, taskId, projectId = null) {
   `;
   const params = [taskId, organisationId];
   if (projectId) {
-    query += ` AND t.project_id = $3`;
+    query += ' AND t.project_id = $3';
     params.push(projectId);
   }
   const res = await client.query(query, params);
@@ -1360,10 +1358,10 @@ export async function listTasks(
 
       if (view === 'due_soon') {
         // Due within the next 7 days and not done (PRJ-006)
-        conditions.push(`t.due_date IS NOT NULL AND t.due_date >= CURRENT_DATE AND t.due_date <= (CURRENT_DATE + INTERVAL '7 days') AND t.status != 'done'`);
+        conditions.push('t.due_date IS NOT NULL AND t.due_date >= CURRENT_DATE AND t.due_date <= (CURRENT_DATE + INTERVAL \'7 days\') AND t.status != \'done\'');
       } else if (view === 'overdue') {
         // Due date passed and not done (PRJ-006)
-        conditions.push(`t.due_date IS NOT NULL AND t.due_date < NOW() AND t.status != 'done'`);
+        conditions.push('t.due_date IS NOT NULL AND t.due_date < NOW() AND t.status != \'done\'');
       }
 
       if (search && typeof search === 'string' && search.trim()) {
@@ -1610,7 +1608,7 @@ export async function updateTask(
         return fetchFullTask(client, organisationId, taskId, projectId);
       }
 
-      updates.push(`updated_at = NOW()`);
+      updates.push('updated_at = NOW()');
 
       await client.query(
         `
@@ -1810,9 +1808,9 @@ export async function listMyTasks(
         params.push(actorUserId);
         pIdx++;
       } else if (view === 'due_soon') {
-        conditions.push(`t.due_date IS NOT NULL AND t.due_date >= CURRENT_DATE AND t.due_date <= (CURRENT_DATE + INTERVAL '7 days') AND t.status != 'done'`);
+        conditions.push('t.due_date IS NOT NULL AND t.due_date >= CURRENT_DATE AND t.due_date <= (CURRENT_DATE + INTERVAL \'7 days\') AND t.status != \'done\'');
       } else if (view === 'overdue') {
-        conditions.push(`t.due_date IS NOT NULL AND t.due_date < NOW() AND t.status != 'done'`);
+        conditions.push('t.due_date IS NOT NULL AND t.due_date < NOW() AND t.status != \'done\'');
       }
 
       if (status && TASK_STATUSES.includes(status)) {
@@ -1994,7 +1992,7 @@ export async function createTaskComment(
 
       // 2. Verify task exists, belongs to project, and is not soft-deleted
       const taskRes = await client.query(
-        `SELECT id, title FROM tasks WHERE id = $1 AND project_id = $2 AND organisation_id = $3 AND deleted_at IS NULL`,
+        'SELECT id, title FROM tasks WHERE id = $1 AND project_id = $2 AND organisation_id = $3 AND deleted_at IS NULL',
         [taskId, projectId, organisationId]
       );
       if (taskRes.rows.length === 0) {
@@ -2086,7 +2084,7 @@ export async function listTaskComments(
 
       // 2. Verify task exists
       const taskRes = await client.query(
-        `SELECT id FROM tasks WHERE id = $1 AND project_id = $2 AND organisation_id = $3 AND deleted_at IS NULL`,
+        'SELECT id FROM tasks WHERE id = $1 AND project_id = $2 AND organisation_id = $3 AND deleted_at IS NULL',
         [taskId, projectId, organisationId]
       );
       if (taskRes.rows.length === 0) {
@@ -2125,7 +2123,7 @@ export async function updateTaskComment(
   commentId,
   { body },
   actorUserId,
-  { ipAddress, userAgent } = {}
+  { ipAddress: _ipAddress, userAgent: _userAgent } = {}
 ) {
   if (!body || typeof body !== 'string' || !body.trim()) {
     throw new ValidationError('Comment body cannot be empty.');
@@ -2146,7 +2144,7 @@ export async function updateTaskComment(
 
       // 2. Fetch existing comment
       const commentRes = await client.query(
-        `SELECT * FROM task_comments WHERE id = $1 AND task_id = $2 AND project_id = $3 AND organisation_id = $4`,
+        'SELECT * FROM task_comments WHERE id = $1 AND task_id = $2 AND project_id = $3 AND organisation_id = $4',
         [commentId, taskId, projectId, organisationId]
       );
       if (commentRes.rows.length === 0) {
@@ -2227,7 +2225,7 @@ export async function deleteTaskComment(
 
       // 2. Fetch existing comment
       const commentRes = await client.query(
-        `SELECT * FROM task_comments WHERE id = $1 AND task_id = $2 AND project_id = $3 AND organisation_id = $4`,
+        'SELECT * FROM task_comments WHERE id = $1 AND task_id = $2 AND project_id = $3 AND organisation_id = $4',
         [commentId, taskId, projectId, organisationId]
       );
       if (commentRes.rows.length === 0) {
@@ -2332,7 +2330,7 @@ export async function listProjectActivity(
 
       // 2. Query total count
       const countRes = await client.query(
-        `SELECT COUNT(*) AS total FROM project_activity WHERE project_id = $1 AND organisation_id = $2`,
+        'SELECT COUNT(*) AS total FROM project_activity WHERE project_id = $1 AND organisation_id = $2',
         [projectId, organisationId]
       );
       const total = parseInt(countRes.rows[0].total, 10);

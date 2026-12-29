@@ -114,7 +114,7 @@ describe('ManageX Events AI Routes Integration Suite (managex_test)', () => {
     if (roleRes.rows.length > 0) {
       const eventAdminRoleId = roleRes.rows[0].id;
       await adminClient.query(
-        "INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3), ($1, $4, $3) ON CONFLICT DO NOTHING",
+        'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3), ($1, $4, $3) ON CONFLICT DO NOTHING',
         [orgAId, memberCreatorId, eventAdminRoleId, memberEditorId]
       );
     }
@@ -132,7 +132,7 @@ describe('ManageX Events AI Routes Integration Suite (managex_test)', () => {
     );
     if (roleRes.rows.length > 0) {
       await adminClient.query(
-        "INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
+        'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
         [orgBId, memCrossRes.rows[0].id, roleRes.rows[0].id]
       );
     }

@@ -43,7 +43,6 @@ const {
   saveGoogleCredentials,
   getGoogleIntegrationStatus,
   disconnectGoogleIntegration,
-  refreshAccessToken,
   GOOGLE_AUTH_ENDPOINT,
   GOOGLE_TOKEN_ENDPOINT,
   GOOGLE_USERINFO_ENDPOINT,
@@ -56,9 +55,6 @@ const { createApp } = await import('../../app.js');
 const { createSession, SESSION_COOKIE_NAME } = await import('../auth/sessionService.js');
 
 describe('ManageX Google OAuth 2.0 Integration Suite (Phase 1B.3)', () => {
-  let sharedOrgId;
-  let sharedAdminUserId;
-  let sharedMemberUserId;
 
   // ===========================================================================
   // 1. Adapter Contract Tests (Section 8.2)
@@ -236,7 +232,6 @@ describe('ManageX Google OAuth 2.0 Integration Suite (Phase 1B.3)', () => {
     let adminUserId;
     let memberUserId;
     let adminMembershipId;
-    let memberMembershipId;
     let orgAdminRoleId;
 
     before(async () => {
@@ -295,17 +290,12 @@ describe('ManageX Google OAuth 2.0 Integration Suite (Phase 1B.3)', () => {
         );
 
         // Create Regular Member Membership (no org.update role)
-        const memberMemRes = await client.query(
+        await client.query(
           `INSERT INTO organisation_memberships (organisation_id, user_id, status)
            VALUES ($1, $2, 'active')
            RETURNING id`,
           [orgId, memberUserId]
         );
-        memberMembershipId = memberMemRes.rows[0].id;
-
-        sharedOrgId = orgId;
-        sharedAdminUserId = adminUserId;
-        sharedMemberUserId = memberUserId;
       });
     });
 

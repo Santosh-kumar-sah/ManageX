@@ -34,7 +34,6 @@ describe('Phase 7 — Meetings Core, Minutes, Actions & Notifications Suite', ()
   let csrfToken;
 
   let orgAId;
-  let orgBId;
   let scheduledMeetingId;
   let attendeesOnlyMeetingId;
   let attendeeMemberId;
@@ -107,7 +106,7 @@ describe('Phase 7 — Meetings Core, Minutes, Actions & Notifications Suite', ()
       .set('Cookie', [orgBCookie, csrfCookie])
       .set('X-CSRF-Token', csrfToken)
       .send({ name: `Meetings Org B ${runTag}` });
-    orgBId = orgBRes.body.data.organisation.id;
+    assert.equal(orgBRes.status, 201);
 
     // Enable Meetings module in Org A
     await request(app)
@@ -129,11 +128,11 @@ describe('Phase 7 — Meetings Core, Minutes, Actions & Notifications Suite', ()
 
       // Grant meeting_organiser role to organiserUserId
       const roleRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'meeting_organiser' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'meeting_organiser\' AND organisation_id IS NULL'
       );
       if (roleRes.rows.length > 0) {
         const memRes = await client.query(
-          `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+          'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
           [orgAId, organiserUserId]
         );
         await client.query(
@@ -146,12 +145,12 @@ describe('Phase 7 — Meetings Core, Minutes, Actions & Notifications Suite', ()
 
       // Grant organisation_member role to memberUserId and nonAttendeeUserId
       const memberRoleRes = await client.query(
-        `SELECT id FROM roles WHERE slug = 'organisation_member' AND organisation_id IS NULL`
+        'SELECT id FROM roles WHERE slug = \'organisation_member\' AND organisation_id IS NULL'
       );
       if (memberRoleRes.rows.length > 0) {
         for (const uid of [memberUserId, nonAttendeeUserId]) {
           const mRes = await client.query(
-            `SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2`,
+            'SELECT id FROM organisation_memberships WHERE organisation_id = $1 AND user_id = $2',
             [orgAId, uid]
           );
           await client.query(

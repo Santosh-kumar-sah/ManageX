@@ -149,11 +149,11 @@ describe('Phase 9 — Platform Administration Console & Controls Suite', () => {
         );
       }
       await pool.query(
-        `DELETE FROM users WHERE email IN ($1, $2, $3, $4)`,
+        'DELETE FROM users WHERE email IN ($1, $2, $3, $4)',
         [superAdminUser.email, supportAgentUser.email, ordinaryUser.email, victimUser.email]
       );
       // Ensure events module platform availability is restored
-      await pool.query(`UPDATE modules SET is_platform_available = true WHERE slug = 'events'`);
+      await pool.query('UPDATE modules SET is_platform_available = true WHERE slug = \'events\'');
       await closePool();
     }
   });
@@ -256,7 +256,7 @@ describe('Phase 9 — Platform Administration Console & Controls Suite', () => {
     const auditRes = await withTenantTransaction(
       { isPlatformAdmin: true },
       async (client) => client.query(
-        `SELECT * FROM audit_logs WHERE action = 'platform.account.status_updated' AND entity_id = $1`,
+        'SELECT * FROM audit_logs WHERE action = \'platform.account.status_updated\' AND entity_id = $1',
         [victimUser.id]
       )
     );
@@ -359,7 +359,7 @@ describe('Phase 9 — Platform Administration Console & Controls Suite', () => {
     const auditRes = await withTenantTransaction(
       { isPlatformAdmin: true },
       async (client) => client.query(
-        `SELECT * FROM audit_logs WHERE action = 'platform.org.status_updated' AND entity_id = $1`,
+        'SELECT * FROM audit_logs WHERE action = \'platform.org.status_updated\' AND entity_id = $1',
         [testOrg.id]
       )
     );
@@ -457,7 +457,7 @@ describe('Phase 9 — Platform Administration Console & Controls Suite', () => {
     const auditRes = await withTenantTransaction(
       { isPlatformAdmin: true },
       async (client) => client.query(
-        `SELECT * FROM audit_logs WHERE action = 'platform.module.availability_updated' AND entity_id = $1 ORDER BY created_at DESC`,
+        'SELECT * FROM audit_logs WHERE action = \'platform.module.availability_updated\' AND entity_id = $1 ORDER BY created_at DESC',
         [toggleRes.body.data.id]
       )
     );
@@ -527,7 +527,7 @@ describe('Phase 9 — Platform Administration Console & Controls Suite', () => {
   it('20. SEC-009: Runtime role managex_app has NOBYPASSRLS and platform admin does not bypass RLS on private tenant data', async () => {
     // 1. Verify managex_app does NOT have superuser or bypassrls privileges
     const roleRes = await pool.query(
-      `SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'managex_app'`
+      'SELECT rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = \'managex_app\''
     );
     assert.equal(roleRes.rows.length, 1);
     assert.equal(roleRes.rows[0].rolsuper, false, 'managex_app must NOT be a superuser');

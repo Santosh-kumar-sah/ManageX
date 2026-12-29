@@ -207,7 +207,7 @@ describe('SEC-009 — Meetings Attendees & Agenda RLS Security Suite (managex_te
 
       // 3. UPDATE second attendee in Org A
       const updAtt = await client.query(
-        `UPDATE meeting_attendees SET rsvp_status = 'accepted' WHERE id = $1 RETURNING id, rsvp_status`,
+        'UPDATE meeting_attendees SET rsvp_status = \'accepted\' WHERE id = $1 RETURNING id, rsvp_status',
         [newAttId]
       );
       assert.equal(updAtt.rows.length, 1);

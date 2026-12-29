@@ -25,7 +25,6 @@ import {
 } from './googleCalendarClient.js';
 import { recordAuditEvent } from '../audit/auditService.js';
 import { logger } from '../middleware/logger.js';
-import { AppError } from '../common/errors.js';
 
 export const LEASE_DURATION_INTERVAL = "INTERVAL '45 seconds'";
 

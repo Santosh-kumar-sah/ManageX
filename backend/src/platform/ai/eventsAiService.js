@@ -400,8 +400,8 @@ export async function generateJudgingRubric({
     // 1.4 Strict scoring commencement guard (PRD EVT-008):
     // Modifying or adding scoring criteria once scoring has started is strictly prohibited
     const scoreCountSql = roundId
-      ? `SELECT COUNT(*)::int AS count FROM event_scores WHERE round_id = $1`
-      : `SELECT COUNT(*)::int AS count FROM event_scores WHERE event_id = $1`;
+      ? 'SELECT COUNT(*)::int AS count FROM event_scores WHERE round_id = $1'
+      : 'SELECT COUNT(*)::int AS count FROM event_scores WHERE event_id = $1';
     const scoreCountParams = roundId ? [roundId] : [eventId];
 
     const scoreCountRes = await client.query(scoreCountSql, scoreCountParams);
@@ -414,7 +414,7 @@ export async function generateJudgingRubric({
 
     // 1.5 Fetch existing criteria names to guide deduplication
     const critRes = await client.query(
-      `SELECT name FROM event_scoring_criteria WHERE event_id = $1 AND organisation_id = $2`,
+      'SELECT name FROM event_scoring_criteria WHERE event_id = $1 AND organisation_id = $2',
       [eventId, organisationId]
     );
     existingCriteriaNames = critRes.rows.map((r) => r.name);

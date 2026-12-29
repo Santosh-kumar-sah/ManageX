@@ -257,7 +257,7 @@ describe('ManageX Meetings AI Notes Summarizer Integration Suite (managex_test)'
 
     // Verify usage ledger recorded
     const ledgerRes = await adminClient.query(
-      `SELECT * FROM ai_usage_records WHERE organisation_id = $1 AND feature = 'notes_summarization' ORDER BY created_at DESC LIMIT 1`,
+      'SELECT * FROM ai_usage_records WHERE organisation_id = $1 AND feature = \'notes_summarization\' ORDER BY created_at DESC LIMIT 1',
       [orgAId]
     );
     assert.equal(ledgerRes.rows.length, 1);
@@ -267,7 +267,7 @@ describe('ManageX Meetings AI Notes Summarizer Integration Suite (managex_test)'
 
   it('2. Output is ephemeral: database meeting_notes content is NOT mutated automatically', async () => {
     const notesRes = await adminClient.query(
-      `SELECT content FROM meeting_notes WHERE meeting_id = $1`,
+      'SELECT content FROM meeting_notes WHERE meeting_id = $1',
       [meetingWithNotesId]
     );
     // Original notes remain unchanged
@@ -332,7 +332,7 @@ describe('ManageX Meetings AI Notes Summarizer Integration Suite (managex_test)'
 
     // Verify audit event meeting.notes_access_denied was recorded
     const auditRes = await adminClient.query(
-      `SELECT * FROM audit_logs WHERE organisation_id = $1 AND action = 'meeting.notes_access_denied' ORDER BY created_at DESC LIMIT 1`,
+      'SELECT * FROM audit_logs WHERE organisation_id = $1 AND action = \'meeting.notes_access_denied\' ORDER BY created_at DESC LIMIT 1',
       [orgAId]
     );
     assert.equal(auditRes.rows.length, 1);

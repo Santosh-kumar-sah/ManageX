@@ -125,7 +125,7 @@ describe('Phase 8B — Tasks Core, Workflow & Filtering Suite', () => {
 
       // Get system roles
       const roleRes = await client.query(
-        `SELECT id, slug FROM roles WHERE slug IN ('organisation_admin', 'project_team_member', 'organisation_member') AND organisation_id IS NULL`
+        'SELECT id, slug FROM roles WHERE slug IN (\'organisation_admin\', \'project_team_member\', \'organisation_member\') AND organisation_id IS NULL'
       );
       const adminRoleId = roleRes.rows.find((r) => r.slug === 'organisation_admin')?.id;
       const teamMemberRoleId = roleRes.rows.find((r) => r.slug === 'project_team_member')?.id;
@@ -134,21 +134,21 @@ describe('Phase 8B — Tasks Core, Workflow & Filtering Suite', () => {
       // Assign admin role to manager
       if (adminRoleId) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m1.rows[0].id, adminRoleId]
         );
       }
       // Assign team member role to member
       if (teamMemberRoleId) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m2.rows[0].id, teamMemberRoleId]
         );
       }
       // Assign basic member role to nonMember
       if (orgMemberRoleId) {
         await client.query(
-          `INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)`,
+          'INSERT INTO membership_roles (organisation_id, membership_id, role_id) VALUES ($1, $2, $3)',
           [orgAId, m3.rows[0].id, orgMemberRoleId]
         );
       }
