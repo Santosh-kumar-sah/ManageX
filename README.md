@@ -1,6 +1,6 @@
 # ManageX
 
-ManageX is a production-ready, multi-tenant modular operations platform designed for universities, tech communities, and growing teams. It delivers enterprise-grade workspace isolation, competitive hackathon orchestration, timezone-aware meeting management with native Google Meet sync, and agile project delivery.
+ManageX is a SaaS workspace for small organisations, clubs and communities to run events, meetings, projects and tasks. Participants can browse public events and join hackathons through the event pages. This repository contains the React frontend, Express API and PostgreSQL migrations.
 
 [![Live Demo](https://img.shields.io/badge/Demo-Live%20Platform-00C7B7?logo=netlify&logoColor=white)](https://elaborate-tanuki-c70edd.netlify.app)
 [![Node.js Version](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -13,10 +13,10 @@ ManageX is a production-ready, multi-tenant modular operations platform designed
 
 ### 1. 🏆 Events & Hackathons
 - **Multi-Round Lifecycle**: Configure multi-stage competitions (e.g. *Round 1: Screening* → *Round 2: Semi-Finals* → *Grand Finals*).
-- **Automated Cutoff Progression**: Supports `top_n`, `score_threshold`, and manual qualification rules with tie-breaking logic.
-- **Automated Google Meet Scheduling**: 1-click generation of dedicated Google Meet breakout rooms for each evaluation panel using Google Calendar API.
+- **Round Advancement**: Supports `top_n`, `score_threshold`, and manual qualification rules. Tied scores share a rank.
+- **Evaluation Scheduling**: Organisers can configure panels and meeting details; Google Meet integration depends on a connected account.
 - **Participant Team Formation**: Student team creation, roster management, and 7-day cryptographically hashed invitation tokens.
-- **Blind Rubric Scoring**: Multi-criterion scoring (1–100) with confidential judge notes; prevents evaluator bias by hiding scores until official publication.
+- **Private Rubric Scoring**: Assigned judges score against saved criteria. Participants see results only after publication.
 
 ### 2. 📅 Meetings & Minutes
 - **Structured Agendas & Minutes**: Order agenda items, record confidential meeting notes, and distribute action items.
@@ -32,10 +32,10 @@ ManageX is a production-ready, multi-tenant modular operations platform designed
 
 ## 🛡️ Enterprise Security Invariants
 
-ManageX is architected under strict zero-trust security standards:
+ManageX uses backend authorisation and PostgreSQL row-level security for tenant-owned data:
 
 - **Database-Level Tenant Isolation**: Every tenant-owned table is locked with PostgreSQL `FORCE ROW LEVEL SECURITY`.
-- **Transaction-Local Context**: Database connections run in transaction-local tenant context (`managex.current_org_id`, `managex.current_user_id`) to prevent cross-tenant data leakage across connection pools.
+- **Transaction-Local Context**: Database connections run in transaction-local tenant context (`app.current_organisation_id`, `app.current_user_id`) to prevent cross-tenant data leakage across connection pools.
 - **Independent Authorization Layers**: Platform, Organisation, Module, and Resource permissions are verified independently server-side.
 - **Zero Client Trust**: Frontend route guards or types are never treated as security boundaries.
 - **Safe Outbound Transports**: Secure transactional email via Brevo REST API (HTTPS port 443) and AES-256-GCM token encryption for OAuth credentials.
