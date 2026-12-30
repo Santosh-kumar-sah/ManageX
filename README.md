@@ -128,25 +128,7 @@ Run from the repository root:
 | `npm run lint` | Run ESLint across backend and frontend workspaces |
 | `npm test` | Run complete test suite |
 
----
 
-## 🌐 Production Architecture
-
-```text
-[ Browser Client ]
-        │
-        ▼ (HTTPS)
-[ Netlify Reverse Proxy ] ── /api/v1/* ──► [ Render Backend API (Node.js/Express) ]
-        │                                                     │
-        │ (Static SPA)                                        ▼ (Pooled TLS connection)
-[ React 18 / Vite Build ]                          [ Neon PostgreSQL with RLS ]
-                                                              │
-                                            ┌─────────────────┴─────────────────┐
-                                            ▼                                   ▼
-                                [ Google Calendar & Meet ]              [ Brevo Email HTTPS ]
-```
-
----
 
 ## 👨‍💻 Author
 
